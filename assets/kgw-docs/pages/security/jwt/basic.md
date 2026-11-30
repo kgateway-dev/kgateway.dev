@@ -318,7 +318,7 @@ jwks:
 | ----- | ----- |
 | `retryPolicy.numRetries` | Number of retry attempts when the JWKS fetch fails. Must be at least `1`. Defaults to `1` if unset. |
 | `retryPolicy.backOff.baseInterval` | The initial backoff interval. Required. Accepts Go duration strings, such as `500ms` or `1s`. The value must be at least `1ms`. |
-| `retryPolicy.backOff.maxInterval` | The maximum backoff interval. The `maxInterval` value also limits how long each JWKS fetch attempt can wait for the JWKS server to respond. Set it above your JWKS server's response time. Optional. Must be greater than or equal to `baseInterval`. If unset, Envoy defaults to 10 times the `baseInterval`. |
+| `retryPolicy.backOff.maxInterval` | The maximum backoff interval. Optional. Must be greater than or equal to `baseInterval`. If unset, Envoy defaults to 10 times the `baseInterval`. In the Envoy version that kgateway uses, this value also limits how long each fetch attempt waits for the JWKS server to respond, so set it above your JWKS server's response time. |
 
 In most cases, you do not need to configure a `retryPolicy` or `asyncFetch` policy. The defaults are intended to work for typical JWKS endpoints. Use the following guidelines to choose appropriate values.
 
@@ -338,7 +338,9 @@ In most cases, you do not need to configure a `retryPolicy` or `asyncFetch` poli
 
 #### JWKS fetch timeout {#jwks-timeout}
 
-The `timeout` field sets how long a JWKS fetch can take. When a `retryPolicy` is set, the timeout covers the whole fetch, including retries and the waits between them. Each individual attempt is limited by `retryPolicy.backOff.maxInterval` instead, so keep `maxInterval` above the time your JWKS server takes to answer.
+The `timeout` field sets how long a JWKS fetch can take. When a `retryPolicy` is set, the timeout covers the whole fetch, including all retries and the waits between them, so set it high enough for `numRetries` attempts.
+
+In the Envoy version that kgateway uses, each attempt is also limited by `retryPolicy.backOff.maxInterval`. If `maxInterval` is unset, the limit is 10 times the `baseInterval`, which is `10s` with the default `1s` base interval. Keep this value above the time that your JWKS server takes to respond.
 
 ```yaml
 jwks:
