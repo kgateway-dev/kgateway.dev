@@ -324,7 +324,7 @@ In most cases, you do not need to configure a `retryPolicy` or `asyncFetch` poli
 
 | Scenario | Recommended configuration |
 | -------- | ------------------------- |
-| JWKS endpoint is external or occasionally slow | Increase `numRetries`, such as to 3-5, and use a larger `backOff.maxInterval`, such as 30s-60s, to handle intermittent failures. Keep `backOff.maxInterval` above the JWKS server's response time because it is also the time limit for each attempt. |
+| JWKS endpoint is external or occasionally slow | Increase `numRetries`, such as to 3-5, and use a larger `backOff.maxInterval`, such as 30s-60s, to handle intermittent failures. Keep `backOff.maxInterval` above the JWKS server's response time, because the `maxInterval` value also limits how long each fetch attempt can take. |
 | Gateway startup should not be blocked by JWKS fetch failures | Set `asyncFetch.fastListener: true` to allow traffic to flow while the JWKS fetch happens in the background. |
 | Authentication must fail closed until JWKS is available | Keep `fastListener: false` (default) to block traffic until the JWKS is successfully fetched. |
 | Seeing frequent network failures | Increase retries, but keep the max backoff bounded so failures surface quickly. Avoid setting very high retry counts or very long backoff intervals because that can make real JWKS endpoint outages harder to detect. |
@@ -338,9 +338,9 @@ In most cases, you do not need to configure a `retryPolicy` or `asyncFetch` poli
 
 #### JWKS fetch timeout {#jwks-timeout}
 
-The `timeout` field sets how long a JWKS fetch can take. When a `retryPolicy` is set, the timeout covers the whole fetch, including all retries and the waits between them, so set it high enough for `numRetries` attempts.
+The `timeout` field sets how long a JWKS fetch can take. When a `retryPolicy` is set, the timeout covers the whole fetch, including all retries and the waits between them, so set the `timeout` value high enough for `numRetries` attempts.
 
-In the Envoy version that kgateway uses, each attempt is also limited by `retryPolicy.backOff.maxInterval`. If `maxInterval` is unset, the limit is 10 times the `baseInterval`, which is `10s` with the default `1s` base interval. Keep this value above the time that your JWKS server takes to respond.
+In the Envoy version that kgateway uses, each attempt is also limited by `retryPolicy.backOff.maxInterval`. If `maxInterval` is unset, the limit is 10 times the `baseInterval`, which is `10s` with the default `1s` base interval. Keep the `maxInterval` value above the time that your JWKS server takes to respond.
 
 ```yaml
 jwks:
