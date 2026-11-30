@@ -86,6 +86,8 @@ You can use the built-in customization fields in the {{< reuse "kgw-docs/snippet
    EOF
    ```
 
+   {{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}If the Gateway reports `Accepted=False` with reason `InvalidParameters`, fix `spec.infrastructure.parametersRef` or the referenced {{< reuse "kgw-docs/snippets/gatewayparameters.md" >}} resource. After the parameter error clears, check listener conditions such as `ListenersNotValid`.{{< /version >}}
+
 3. Verify that the proxy Service is of type `NodePort`.
 
    ```sh
