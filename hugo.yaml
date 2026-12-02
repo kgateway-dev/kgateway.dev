@@ -201,6 +201,14 @@ params:
 
   llms:
     docsIntro: kgateway is a Kubernetes-native Gateway API implementation built on Envoy with AI gateway capabilities.
+    # Printed in the root /llms.txt only, after the index sentence and before
+    # the version links. Needs docs-theme-extras v0.5.2 or later.
+    rootNote: >-
+      AI coding assistants can install the `kgateway-oss-kubernetes` skill for
+      kgateway with Envoy on Kubernetes, with
+      `npx skills add https://github.com/solo-io/doc-examples --skill kgateway-oss-kubernetes`.
+      For Solo Enterprise for kgateway, use the `kgateway-enterprise-kubernetes` skill instead.
+      [Install guide](https://kgateway.dev/docs/envoy/latest/ai-assistant/).
 
   blog:
     list:
