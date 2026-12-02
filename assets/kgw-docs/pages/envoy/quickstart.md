@@ -1,5 +1,9 @@
 Get started with {{< reuse "/kgw-docs/snippets/kgateway.md" >}}. {{< reuse "kgw-docs/snippets/kgateway-about.md" >}}
 
+{{< version exclude-if="2.2.x,2.3.x,2.4.x" >}}
+{{< reuse "kgw-docs/snippets/ai-assistant-tip.md" >}}
+{{< /version >}}
+
 ## Before you begin
 
 These quick start steps assume that you have a Kubernetes cluster, `kubectl`, and `helm` already set up. For quick testing, you can use [Kind](https://kind.sigs.k8s.io/).
