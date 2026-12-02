@@ -33,7 +33,9 @@ services:
 outputs:
   home: [HTML, RSS, llms]
   page: [HTML, markdown]
-  section: [HTML, RSS, markdown, llms]
+  section: [HTML, markdown, llms]
+  taxonomy: [HTML]
+  term: [HTML]
 
 defaultContentLanguage: en
 
