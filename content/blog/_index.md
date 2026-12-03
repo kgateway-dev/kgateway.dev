@@ -1,5 +1,8 @@
 ---
 title: Blog
+# Site config builds no section feeds, so the blog opts back in to keep
+# /blog/index.xml. List the whole set: `outputs` replaces the defaults.
+outputs: ["html", "rss", "markdown", "llms"]
 toc: false
 description: ""
 excludeSearch: true

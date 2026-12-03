@@ -8,7 +8,7 @@ description: Kgateway is a Kubernetes-native API gateway built on Envoy and the 
 #
 # LIST THE WHOLE SET, not just html and book. Hugo's `outputs` REPLACES a page's
 # defaults rather than adding to them, so `["html", "book"]` silently drops this
-# page's .md, RSS and llms.txt — nothing fails, and only this one page is
+# page's .md and llms.txt — nothing fails, and only this one page is
 # affected, which is exactly why it survives review. These four are `outputs.section`
 # from hugo.yaml, copied, plus `book`.
 #
@@ -22,7 +22,7 @@ description: Kgateway is a Kubernetes-native API gateway built on Envoy and the 
 # The book is not built by an ordinary build: docs-theme-extras gates it behind
 # `HUGO_PARAMS_BUILDBOOK=true`, which only the PDF workflow sets. See the module's
 # docs/configuration/pdf-export.md.
-outputs: ["html", "rss", "markdown", "llms", "book"]
+outputs: ["html", "markdown", "llms", "book"]
 ---
 
 Welcome to the documentation for the kgateway open source project!

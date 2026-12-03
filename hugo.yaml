@@ -16,13 +16,12 @@ baseURL: "/"
 # that the label was global and therefore wrong on a versioned site; that is no
 # longer true.
 enableRobotsTXT: true
-# Derive each page's .Lastmod from its last git commit — no manually maintained
-# front-matter dates. Feeds the sitemap <lastmod> for SEO. Listing "lastmod"
-# before ":git" keeps an explicit front-matter date ahead of the commit date
-# where a page sets one.
-enableGitInfo: true
+# Page dates come from front matter only, not git. Git dates miss edits to
+# reused snippets, and search engines distrust a site whose <lastmod> dates
+# disagree with its content. A page with no front-matter date gets no
+# <lastmod>, og:modified_time or JSON-LD dateModified.
 frontmatter:
-  lastmod: ["lastmod", ":git", "date", "publishDate"]
+  lastmod: ["lastmod", "date", "publishDate"]
 canonifyURLs: true
 title: "kgateway"
 
@@ -33,7 +32,9 @@ services:
 outputs:
   home: [HTML, RSS, llms]
   page: [HTML, markdown]
-  section: [HTML, RSS, markdown, llms]
+  section: [HTML, markdown, llms]
+  taxonomy: [HTML]
+  term: [HTML]
 
 defaultContentLanguage: en
 
@@ -174,8 +175,7 @@ params:
     displayPoweredBy: false
     width: normal
 
-  # Suppress the visible "Last updated on <date>" footer. Page .Lastmod still
-  # feeds the sitemap <lastmod> (SEO); we just don't show the date in the footer.
+  # Suppress the visible "Last updated on <date>" footer.
   displayUpdatedDate: false
   dateFormat: "January 2, 2006"
 
