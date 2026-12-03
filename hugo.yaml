@@ -166,7 +166,7 @@ params:
     width: wide
 
   theme:
-    default: light
+    default: system
     displayToggle: true
 
   footer:
