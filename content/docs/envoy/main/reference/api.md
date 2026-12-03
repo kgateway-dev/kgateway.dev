@@ -708,6 +708,8 @@ _Appears in:_
 
 
 
+
+
 #### CommonGrpcService
 
 
@@ -752,6 +754,27 @@ _Appears in:_
 | `maxHeadersCount` _integer_ | Specifies the maximum number of response headers that the upstream connection will accept<br />from the backend. Must be at least 1. If not specified, the default of 100 is used.<br />To configure the maximum number of headers accepted in downstream requests, use<br />ListenerPolicy.spec.default.httpSettings.maxHeadersCount. |  | Minimum: 1 <br /> |
 | `maxStreamDuration` _[Duration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#duration-v1-meta)_ | Total duration to keep alive an HTTP request/response stream. If the time limit is reached the stream will be<br />reset independent of any other timeouts. If not specified, this value is not set. |  | MaxLength: 32 <br />Type: string <br /> |
 | `maxRequestsPerConnection` _integer_ | Maximum requests for a single upstream connection.<br />If set to 0 or unspecified, defaults to unlimited. |  | Minimum: 0 <br /> |
+
+
+#### CommonHttpService
+
+
+
+Common HTTP service configuration created by setting `http_service` as the OTLP exporter transport.
+Ref: https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/core/v3/http_service.proto
+
+
+
+_Appears in:_
+- [CommonAccessLogHttpService](#commonaccessloghttpservice)
+- [OpenTelemetryTracingConfig](#opentelemetrytracingconfig)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `backendRef` _[BackendRef](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#backendref)_ | The backend HTTP service. Must have a resolvable hostname: a Kubernetes Service, or, for<br />an external endpoint not fronted by a Kubernetes Service (e.g. a SaaS OTLP collector), a<br />kgateway Backend of type Static.<br />To send the request over TLS with custom CA/SAN/mTLS settings, attach a BackendTLSPolicy<br />or BackendConfigPolicy. |  |  |
+| `path` _string_ | The path to use for the OTLP/HTTP request.<br />Defaults to the standard OTLP path (`/v1/logs` for access logs, `/v1/traces` for tracing).<br />Override this if the collector endpoint is exposed at a different path. |  | MaxLength: 2048 <br />Pattern: `^/[-a-zA-Z0-9@:%.+~#?&/=_]+$` <br /> |
+| `timeout` _[Duration](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#duration-v1-meta)_ | The timeout for the HTTP request. Defaults to 2s if not set. |  | MaxLength: 32 <br />Type: string <br /> |
+| `requestHeadersToAdd` _[HeaderValue](#headervalue) array_ | Additional request headers to add to each request sent to the HTTP service. |  |  |
 
 
 #### ComparisonFilter
@@ -1816,7 +1839,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `statsForAllMethods` _boolean_ | StatsForAllMethods enables emitting stats for every gRPC method seen on the<br />listener. Mutually exclusive with methodAllowlist. |  |  |
+| `statsForAllMethods` _boolean_ | StatsForAllMethods enables emitting stats for every gRPC method seen on the<br />listener. Mutually exclusive with methodAllowlist.<br /><br />Every distinct method name that a client sends creates a new set of stats,<br />and Envoy never frees them, so clients can grow proxy memory and the<br />/metrics output without bound by sending made-up method names. Envoy<br />documents this option as safe only when all clients are trusted. For a<br />listener that untrusted clients can reach, use methodAllowlist instead.<br />Only requests that a route sends to a backend are counted, so a listener<br />whose GRPCRoutes match only exact service and method pairs creates stats<br />for those names alone. |  |  |
 | `methodAllowlist` _string array_ | MethodAllowlist entries are fully-qualified gRPC methods, e.g. "/pkg.Service/Method".<br />Only methods in this list get per-method stats. Mutually exclusive with statsForAllMethods. |  | MaxItems: 128 <br />MinItems: 1 <br /> |
 | `enableUpstreamStats` _boolean_ | EnableUpstreamStats emits a histogram for the upstream (wire) latency of each request. |  |  |
 
@@ -2028,11 +2051,13 @@ Ref: https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/core/v3/base.prot
 
 _Appears in:_
 - [CommonAccessLogGrpcService](#commonaccessloggrpcservice)
+- [CommonAccessLogHttpService](#commonaccessloghttpservice)
 - [CommonGrpcService](#commongrpcservice)
+- [CommonHttpService](#commonhttpservice)
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `key` _string_ | Header name. |  |  |
+| `key` _string_ | Header name. |  | MinLength: 1 <br /> |
 | `value` _string_ | Header value. |  |  |
 
 
@@ -4683,6 +4708,14 @@ Common configuration for gRPC access logs. Ref: https://www.envoyproxy.io/docs/e
 |-------|------|-------------|
 | `logName` | string | name of log stream **Required.** |
 
+#### CommonAccessLogHttpService
+
+Common configuration for HTTP access logs. Ref: https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/core/v3/http_service.proto
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `logName` | string | name of log stream **Required.** |
+
 #### CommonGrpcService
 
 Common gRPC service configuration created by setting `envoy_grpc“ as the gRPC client Ref: https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/core/v3/grpc_service.proto#envoy-v3-api-msg-config-core-v3-grpcservice Ref: https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/core/v3/grpc_service.proto#envoy-v3-api-msg-config-core-v3-grpcservice-envoygrpc
@@ -4696,6 +4729,17 @@ Common gRPC service configuration created by setting `envoy_grpc“ as the gRPC 
 | `timeout` | *_metav1.Duration_ | The timeout for the gRPC request. This is the timeout for a specific request |
 | `initialMetadata` | [][HeaderValue](#headervalue) | Additional metadata to include in streams initiated to the GrpcService. This can be used for scenarios in which additional ad hoc authorization headers (e.g. x-foo-bar: baz-key) are to be injected |
 | `retryPolicy` | *[RetryPolicy](#retrypolicy) | Indicates the retry policy for re-establishing the gRPC stream. If max interval is not provided, it will be set to ten times the provided base interval |
+
+#### CommonHttpService
+
+Common HTTP service configuration created by setting `http_service` as the OTLP exporter transport. Ref: https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/core/v3/http_service.proto
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `backendRef` | _gwv1.BackendRef_ | The backend HTTP service. Must have a resolvable hostname: a Kubernetes Service, or, for an external endpoint not fronted by a Kubernetes Service (e.g. a SaaS OTLP collector), a kgateway Backend of type Static. To send the request over TLS with custom CA/SAN/mTLS settings, attach a BackendTLSPolicy or BackendConfigPolicy. **Required.** |
+| `path` | *string | The path to use for the OTLP/HTTP request. Defaults to the standard OTLP path (`/v1/logs` for access logs, `/v1/traces` for tracing). Override this if the collector endpoint is exposed at a different path. |
+| `timeout` | *_metav1.Duration_ | The timeout for the HTTP request. Defaults to 2s if not set. |
+| `requestHeadersToAdd` | [][HeaderValue](#headervalue) | Additional request headers to add to each request sent to the HTTP service. |
 
 #### CustomAttributeMetadata
 
@@ -4966,9 +5010,13 @@ ObjectMetadata contains labels and annotations for metadata overlays.
 
 OpenTelemetryTracingConfig represents the top-level Envoy's OpenTelemetry tracer. See here for more information: https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/trace/v3/opentelemetry.proto.html
 
+**Validation:**
+- ExactlyOneOf=grpcService;httpService
+
 | Field | Type | Description |
 |-------|------|-------------|
-| `grpcService` | [CommonGrpcService](#commongrpcservice) | Send traces to the gRPC service **Required.** |
+| `grpcService` | *[CommonGrpcService](#commongrpcservice) | Send traces to the gRPC service Mutually exclusive with HttpService. |
+| `httpService` | *[CommonHttpService](#commonhttpservice) | Send traces to the HTTP service Mutually exclusive with GrpcService. |
 | `serviceName` | *string | The name for the service. This will be populated in the ResourceSpan Resource attributes Defaults to the envoy cluster name. Ie: `<gateway-name>.<gateway-namespace>` |
 | `resourceDetectors` | [][ResourceDetector](#resourcedetector) | An ordered list of resource detectors. Currently supported values are `EnvironmentResourceDetector` |
 | `sampler` | *[Sampler](#sampler) | Specifies the sampler to be used by the OpenTelemetry tracer. This field can be left empty. In this case, the default Envoy sampling decision is used. Currently supported values are `AlwaysOn` |
