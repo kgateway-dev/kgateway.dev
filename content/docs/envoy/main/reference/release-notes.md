@@ -49,6 +49,12 @@ For more information, see [Label selectors]({{< link-hextra path="/security/exta
 
 Helm install notes now warn when `controller.goMemLimitPercent` is nonzero but the controller container has no memory limit in the chart values. Set `controller.resources.limits.memory`, or provide a LimitRange default, so `GOMEMLIMIT` has a finite container memory limit to use. For more information, see [Tune the controller Go memory limit]({{< link-hextra path="/install/advanced/#controller-memory-limit" >}}).
 
+#### Convert gRPC-Web requests to gRPC {#v26-grpc-web}
+
+You can now set the `grpcWeb` field on a TrafficPolicy to convert gRPC-Web requests from browser clients to gRPC for backends that speak only gRPC. The gateway proxy converts the gRPC response back to gRPC-Web. Conversion is off by default. Set `grpcWeb: {}` to turn it on for a Gateway, a listener, or a route. To turn it off for routes that inherit the setting from a broader policy, set `grpcWeb: {disable: {}}`.
+
+For more information, see [gRPC-Web conversion]({{< link-hextra path="/traffic-management/grpc-web/" >}}).
+
 
 
 ### ⚒️ Installation changes {#v26-installation-changes}
