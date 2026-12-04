@@ -319,6 +319,27 @@ jobs:
           esac
           cp "${RUNNER_TEMP}/meta-check.json" /tmp/meta.json
 
+          # LABELS THE DRAFT ASKS FOR. The drafting side says where a draft comes
+          # from with labels (its source, and whether it is new content or a
+          # correction). It cannot label a pull request in this repository, so
+          # the signed metadata lists them. Only the names below are accepted,
+          # and only a label this repository already has is added, because
+          # adding a missing one would create it. A label that is missing is
+          # named at the end of the description instead.
+          have=$(gh label list --repo "${GITHUB_REPOSITORY}" --limit 300 --json name --jq '.[].name' || true)
+          HAVE="${have}" python3 - <<'PY'
+          import json, os
+          ALLOWED = ("pr-tracker", "feedback", "test", "enhancement", "bug")
+          try:
+              wanted = json.load(open("/tmp/meta.json")).get("labels")
+          except Exception:
+              wanted = None
+          wanted = [name for name in ALLOWED if isinstance(wanted, list) and name in wanted]
+          have = set(os.environ.get("HAVE", "").splitlines())
+          open("/tmp/labels-add.txt", "w").write(",".join(n for n in wanted if n in have))
+          open("/tmp/labels-missing.txt", "w").write(",".join(n for n in wanted if n not in have))
+          PY
+
           python3 - <<'PY' > /tmp/body.md
           import json, os, re, secrets
           # THE TEXT IS INPUT FROM ANOTHER ORGANIZATION TOO. A closing keyword
@@ -333,10 +354,28 @@ jobs:
           )
           def clean_body(text):
               return CLOSING.sub(lambda m: "Refs" + m.group(2), text)[:60000]
+          # The draft's body names its labels, for a receiver that cannot add
+          # them. This one can, so the note stays only for the labels this
+          # repository does not have.
+          NOTE = "<!-- automation-labels -->"
+          def label_note(body):
+              add = [n for n in open("/tmp/labels-add.txt").read().split(",") if n]
+              missing = [n for n in open("/tmp/labels-missing.txt").read().split(",") if n]
+              if not add and not missing:
+                  return body
+              i = body.find(NOTE)
+              if i >= 0:
+                  rest = body[i:].split("\n", 2)
+                  tail = rest[2].strip() if len(rest) > 2 else ""
+                  body = body[:i].rstrip() + ("\n\n" + tail if tail else "")
+              if missing:
+                  names = ", ".join(f"`{n}`" for n in missing)
+                  body += f"\n\n{NOTE}\n**Labels to add by hand:** {names}. This repository does not have them."
+              return body
           meta = json.load(open("/tmp/meta.json"))
           branch = os.environ["BRANCH"]
           fork = os.environ["FORK_REPO"]
-          body = clean_body(str(meta.get("body") or "Drafted by the PR tracker."))
+          body = label_note(clean_body(str(meta.get("body") or "Drafted by the PR tracker.")))
           body += f"\n\nDraft branch: [`{branch}`](https://github.com/{fork}/tree/{branch})"
           print(body)
           PY
@@ -354,6 +393,13 @@ jobs:
           if 0 <= i < j and m not in body:
               open("/tmp/body.md", "w").write(cur[i:j + len(e)] + "\n" + body)
           PY
+          # On every run, so a pull request that opened before a label existed
+          # gets it. Adding a label that is already there posts no event.
+          add=$(cat /tmp/labels-add.txt)
+          if [ -n "${add}" ]; then
+            gh pr edit "${URL}" --add-label "${add}" > /dev/null \
+              || echo "::warning::could not add the labels ${add} to ${URL}"
+          fi
           if diff -q /tmp/current.md /tmp/body.md >/dev/null 2>&1; then
             echo "${URL}: description already current."
             exit 0
@@ -513,6 +559,26 @@ jobs:
             echo "::warning::the tip of ${BRANCH} carries no draft metadata; using a fallback title."
             printf '{}' > /tmp/meta.json
           fi
+          # LABELS THE DRAFT ASKS FOR. The drafting side says where a draft comes
+          # from with labels (its source, and whether it is new content or a
+          # correction). It cannot label a pull request in this repository, so
+          # the signed metadata lists them. Only the names below are accepted,
+          # and only a label this repository already has is added, because
+          # adding a missing one would create it. A label that is missing is
+          # named at the end of the description instead.
+          have=$(gh label list --repo "${GITHUB_REPOSITORY}" --limit 300 --json name --jq '.[].name' || true)
+          HAVE="${have}" python3 - <<'PY'
+          import json, os
+          ALLOWED = ("pr-tracker", "feedback", "test", "enhancement", "bug")
+          try:
+              wanted = json.load(open("/tmp/meta.json")).get("labels")
+          except Exception:
+              wanted = None
+          wanted = [name for name in ALLOWED if isinstance(wanted, list) and name in wanted]
+          have = set(os.environ.get("HAVE", "").splitlines())
+          open("/tmp/labels-add.txt", "w").write(",".join(n for n in wanted if n in have))
+          open("/tmp/labels-missing.txt", "w").write(",".join(n for n in wanted if n not in have))
+          PY
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os, re, secrets, subprocess
           # THE TEXT IS INPUT FROM ANOTHER ORGANIZATION TOO. A closing keyword
@@ -623,11 +689,29 @@ jobs:
                   lines.append(f"| … and {len(rows) - 50} more | | |")
               lines += [REF_END, ""]
               return "\n".join(lines)
+          # The draft's body names its labels, for a receiver that cannot add
+          # them. This one can, so the note stays only for the labels this
+          # repository does not have.
+          NOTE = "<!-- automation-labels -->"
+          def label_note(body):
+              add = [n for n in open("/tmp/labels-add.txt").read().split(",") if n]
+              missing = [n for n in open("/tmp/labels-missing.txt").read().split(",") if n]
+              if not add and not missing:
+                  return body
+              i = body.find(NOTE)
+              if i >= 0:
+                  rest = body[i:].split("\n", 2)
+                  tail = rest[2].strip() if len(rest) > 2 else ""
+                  body = body[:i].rstrip() + ("\n\n" + tail if tail else "")
+              if missing:
+                  names = ", ".join(f"`{n}`" for n in missing)
+                  body += f"\n\n{NOTE}\n**Labels to add by hand:** {names}. This repository does not have them."
+              return body
           meta = json.load(open("/tmp/meta.json"))
           branch = os.environ["BRANCH"]
           fork = os.environ["FORK_REPO"]
           title = " ".join(str(meta.get("title") or f"[Automated] Draft docs ({branch})").split())[:200]
-          body = clean_body(str(meta.get("body") or "Drafted by the PR tracker."))
+          body = label_note(clean_body(str(meta.get("body") or "Drafted by the PR tracker.")))
           # Only refs in the shape the drafting side writes; anything else is dropped.
           code_prs = [r for r in (meta.get("code_prs") or [])
                       if isinstance(r, str) and re.fullmatch(r"[\w.-]+/[\w.-]+#\d+", r)]
@@ -658,6 +742,8 @@ jobs:
           # with a random delimiter: a fixed one inside the body would end the
           # value early and let the rest of the body set other outputs.
           delim = f"EOF_{secrets.token_hex(16)}"
+          # Names from the fixed list above, so one line is safe as an output.
+          print("labels=" + open("/tmp/labels-add.txt").read().strip())
           print(f"title<<{delim}\n{title}\n{delim}")
           print(f"body<<{delim}\n{body}\n{delim}")
           PY
@@ -734,6 +820,9 @@ jobs:
           add-paths: ${{ steps.apply.outputs.paths }}
           title: ${{ steps.meta.outputs.title }}
           body: ${{ steps.meta.outputs.body }}
+          # Only labels this repository already has; see "Read the title and
+          # body the drafting run wrote".
+          labels: ${{ steps.meta.outputs.labels }}
           commit-message: ${{ steps.meta.outputs.title }}
           committer: GitHub Action <action@github.com>
           author: GitHub Action <action@github.com>
