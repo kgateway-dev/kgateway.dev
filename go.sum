@@ -4,3 +4,5 @@ github.com/solo-io/docs-theme-extras v0.6.1 h1:Ii/6mX2pRl/mVVqhFVkDqzCWQ7OUPQ6UU
 github.com/solo-io/docs-theme-extras v0.6.1/go.mod h1:jjjYu/QoD+vMu30zgcpfEuTEGuJOJWs5qai/K18kltg=
 github.com/solo-io/docs-theme-extras v0.7.0-beta.5 h1:ZGLrwaceLmnY9T1gJ1Iixofd9xWNKFNt5vmn4zpuOA4=
 github.com/solo-io/docs-theme-extras v0.7.0-beta.5/go.mod h1:jjjYu/QoD+vMu30zgcpfEuTEGuJOJWs5qai/K18kltg=
+github.com/solo-io/docs-theme-extras v0.7.0-beta.6 h1:RTJp+LvXokREU2xxLtW18KQx2YGYxb3ohcPT1HOmsno=
+github.com/solo-io/docs-theme-extras v0.7.0-beta.6/go.mod h1:jjjYu/QoD+vMu30zgcpfEuTEGuJOJWs5qai/K18kltg=
