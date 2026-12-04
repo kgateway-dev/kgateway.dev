@@ -1,15 +1,13 @@
-Convert gRPC-Web requests from browser clients to gRPC for backends that speak only gRPC.
-
 ## About gRPC-Web conversion {#about}
 
 Web browsers cannot send native gRPC requests, so browser clients use the [gRPC-Web protocol](https://github.com/grpc/grpc/blob/master/doc/PROTOCOL-WEB.md) instead. Many gRPC servers do not accept gRPC-Web requests. To reach such a backend from a browser, set the `grpcWeb` field on a {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}}. The gateway proxy then converts each gRPC-Web request to gRPC before forwarding the request to the backend. On the way back, the gateway proxy converts the gRPC response to gRPC-Web.
 
 Keep the following behavior in mind:
 
-* gRPC-Web conversion is off by default. To enable conversion, set `grpcWeb: {}` in a {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} that targets a Gateway, a listener, or a route.
-* Routes inherit the conversion setting from a broader policy, such as a Gateway-level policy. To turn off conversion for specific routes, set `grpcWeb: {disable: {}}` in a more specific {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}}.
-* The backend must speak gRPC. A backend that already speaks gRPC-Web does not need conversion.
-* Setting `appProtocol: grpc-web` on the backend Service does not enable conversion. The `grpc-web` value means that the backend itself already speaks gRPC-Web.
+* gRPC-Web conversion is off by default. A {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} with `grpcWeb: {}` turns it on.
+* Routes inherit the conversion setting from a broader policy, such as a Gateway-level policy. A more specific policy can turn conversion off again. For more information, see [Turn off gRPC-Web conversion for a route](#disable).
+* The backend must speak gRPC.
+* Setting `appProtocol: grpc-web` on the backend Service does not enable conversion. The gateway proxy treats that value as HTTP/2.
 * The gateway proxy converts only requests with a gRPC-Web `content-type` header. Other requests on the same route pass through unchanged.
 * Browser clients that make cross-origin calls also need a CORS policy. For more information, see [CORS for browser clients](#cors).
 
@@ -106,7 +104,7 @@ Deploy a sample gRPC service that speaks only gRPC, not gRPC-Web. The sample ser
    grpc-web-echo-6b8f9d7c5d-x2kqp   1/1     Running   0          20s
    ```
 
-3. Send a gRPC-Web request to the `yages.Echo/Ping` method. The request body is a gRPC-Web data frame that carries an empty message. The frame consists of a flag byte of `0` followed by a 4-byte message length of `0`. The `strings` command prints the readable parts of the response, including the response headers that the `-D -` option writes.
+3. Send a gRPC-Web request to the `yages.Echo/Ping` method. The request body is a gRPC-Web data frame that contains an empty message. The frame consists of a flag byte of `0` followed by a 4-byte message length of `0`. The `strings` command prints the readable parts of the response, including the response headers that the `-D -` option writes.
 
    {{< tabs >}}
    {{% tab name="Cloud Provider LoadBalancer" %}}
@@ -133,7 +131,7 @@ Deploy a sample gRPC service that speaks only gRPC, not gRPC-Web. The sample ser
 
    Example output:
 
-   ```console {hl_lines=[1,3]}
+   ```console
    HTTP/1.1 502 Bad Gateway
    ...
    upstream connect error or disconnect/reset before headers. reset reason: protocol error
@@ -193,19 +191,20 @@ Use the `grpcWeb` field to convert gRPC-Web requests for a single route. Use a r
 
    Example output:
 
-   ```console {hl_lines=[1,2,4,5]}
+   ```console
    HTTP/1.1 200 OK
    content-type: application/grpc-web+proto
    ...
    pong
    grpc-status:0
+   grpc-message:
    ```
 
 ## Turn off gRPC-Web conversion for a route {#disable}
 
-Use the `grpcWeb.disable` field to turn off conversion for specific routes. Use when a Gateway-level policy enables conversion for every route, but some routes must pass gRPC-Web requests through unchanged. For example, a route to a backend that already speaks gRPC-Web does not need conversion. For more information about how policies at different levels are merged, see [Policy merging]({{< link-hextra path="/about/policies/merging/" >}}).
+Use the `grpcWeb.disable` field to turn off conversion for specific routes. Use this field when a Gateway-level policy enables conversion for every route, but some routes must pass gRPC-Web requests through unchanged. For example, a route to a backend that already speaks gRPC-Web does not need conversion. For more information about how policies at different levels are merged, see [Policy merging]({{< link-hextra path="/about/policies/merging/" >}}).
 
-1. Delete the route-level policy from the previous section. In the next step, you create a Gateway-level policy that enables conversion instead.
+1. Delete the route-level policy that you created in [Enable gRPC-Web conversion for a route](#enable). In the next step, you create a Gateway-level policy that enables conversion instead.
 
    ```sh
    kubectl delete {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} route-grpc-web -n {{< reuse "kgw-docs/snippets/namespace.md" >}}
@@ -270,7 +269,7 @@ Use the `grpcWeb.disable` field to turn off conversion for specific routes. Use 
    {{% /tab %}}
    {{< /tabs >}}
 
-   Verify that you get back a `200` HTTP response code with the `pong` message and a `grpc-status:0` trailer, the same as in the previous section. The Gateway-level policy now enables the conversion for the `grpc-web` HTTPRoute.
+   Verify that you get back a `200` HTTP response code with the `pong` message and a `grpc-status:0` trailer, the same as in [Enable gRPC-Web conversion for a route](#enable). The Gateway-level policy now enables the conversion for the `grpc-web` HTTPRoute.
 
 4. Send a gRPC-Web request to the `grpc-web-disabled.example` host.
 
@@ -299,7 +298,7 @@ Use the `grpcWeb.disable` field to turn off conversion for specific routes. Use 
 
    Example output:
 
-   ```console {hl_lines=[1,3]}
+   ```console
    HTTP/1.1 502 Bad Gateway
    ...
    upstream connect error or disconnect/reset before headers. reset reason: protocol error
@@ -307,14 +306,12 @@ Use the `grpcWeb.disable` field to turn off conversion for specific routes. Use 
 
 ## CORS for browser clients {#cors}
 
-A browser client that is served from a different origin than the gRPC-Web service sends cross-origin requests. The browser blocks such requests unless the gateway proxy returns the required CORS headers. Enabling gRPC-Web conversion does not add any CORS settings for you. In your CORS policy, allow the following headers in addition to the headers that your app needs:
+A browser client that is served from a different origin than the gRPC-Web service sends cross-origin requests. The browser blocks such requests unless the gateway proxy returns the required CORS headers. Enabling gRPC-Web conversion does not add any CORS settings for you.
 
-* Allow the `content-type`, `x-grpc-web`, and `x-user-agent` request headers.
-* Expose the `grpc-status` and `grpc-message` response headers so that the browser client can read the result of the gRPC call.
-
-The following example {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} enables gRPC-Web conversion and CORS together for the `grpc-web` HTTPRoute. Replace `https://app.example.com` with the origin that serves your browser client. For more information about CORS settings, see [CORS]({{< link-hextra path="/security/cors/" >}}).
+The {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} in this example enables gRPC-Web conversion and CORS together for the `grpc-web` HTTPRoute. Replace `https://app.example.com` with the origin that serves your browser client. For more information about CORS settings, see [CORS]({{< link-hextra path="/security/cors/" >}}).
 
 ```yaml
+kubectl apply -f- <<EOF
 apiVersion: {{< reuse "kgw-docs/snippets/trafficpolicy-apiversion.md" >}}
 kind: {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}}
 metadata:
@@ -340,14 +337,24 @@ spec:
       - "grpc-status"
       - "grpc-message"
     maxAge: 86400
+EOF
 ```
+
+| Setting | Description |
+|--|--|
+| `spec.grpcWeb` | Set to an empty object, `{}`, to convert gRPC-Web requests to gRPC and gRPC responses to gRPC-Web. |
+| `spec.cors.allowOrigins` | The origins that browsers may send cross-origin requests from. |
+| `spec.cors.allowMethods` | The HTTP methods that cross-origin requests may use. gRPC-Web requests use `POST`, and browsers send an `OPTIONS` preflight request first. |
+| `spec.cors.allowHeaders` | The request headers that browsers may send. Include `content-type`, `x-grpc-web`, and `x-user-agent`, plus any headers that your app needs. |
+| `spec.cors.exposeHeaders` | The response headers that browser clients may read. Include `grpc-status` and `grpc-message` so that clients can read the result of the gRPC call. |
+| `spec.cors.maxAge` | The number of seconds that browsers cache the preflight response. |
 
 ## Cleanup {#cleanup}
 
 {{< reuse "kgw-docs/snippets/cleanup.md" >}}
 
 ```sh
-kubectl delete {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} route-grpc-web gateway-grpc-web route-disable-grpc-web -n {{< reuse "kgw-docs/snippets/namespace.md" >}} --ignore-not-found
+kubectl delete {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} route-grpc-web gateway-grpc-web route-disable-grpc-web route-grpc-web-cors -n {{< reuse "kgw-docs/snippets/namespace.md" >}} --ignore-not-found
 kubectl delete httproute grpc-web grpc-web-disabled -n {{< reuse "kgw-docs/snippets/namespace.md" >}}
 kubectl delete service grpc-web-echo -n {{< reuse "kgw-docs/snippets/namespace.md" >}}
 kubectl delete deployment grpc-web-echo -n {{< reuse "kgw-docs/snippets/namespace.md" >}}
