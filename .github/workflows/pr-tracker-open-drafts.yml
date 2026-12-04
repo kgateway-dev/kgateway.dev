@@ -326,8 +326,19 @@ jobs:
           # and only a label this repository already has is added, because
           # adding a missing one would create it. A label that is missing is
           # named at the end of the description instead.
-          have=$(gh label list --repo "${GITHUB_REPOSITORY}" --limit 300 --json name --jq '.[].name' || true)
-          HAVE="${have}" python3 - <<'PY'
+          #
+          # A LOOKUP THAT FAILS IS NOT AN EMPTY LIST. Read as one, it made the
+          # description say that this repository has none of the labels. When the
+          # lookup fails nothing is added and nothing is called missing, so the
+          # note that the draft wrote stays as it is.
+          label_lookup=ok
+          if ! have=$(gh label list --repo "${GITHUB_REPOSITORY}" --limit 300 --json name --jq '.[].name'); then
+            label_lookup=failed
+            have=""
+            echo "::warning::could not list the labels of ${GITHUB_REPOSITORY}; the description keeps its note about labels."
+          fi
+          : > /tmp/labels-failed.txt
+          HAVE="${have}" LABEL_LOOKUP="${label_lookup}" python3 - <<'PY'
           import json, os
           ALLOWED = ("pr-tracker", "feedback", "test", "enhancement", "bug")
           try:
@@ -335,10 +346,26 @@ jobs:
           except Exception:
               wanted = None
           wanted = [name for name in ALLOWED if isinstance(wanted, list) and name in wanted]
+          if os.environ.get("LABEL_LOOKUP") != "ok":
+              wanted = []
           have = set(os.environ.get("HAVE", "").splitlines())
           open("/tmp/labels-add.txt", "w").write(",".join(n for n in wanted if n in have))
           open("/tmp/labels-missing.txt", "w").write(",".join(n for n in wanted if n not in have))
           PY
+
+          # LABELS FIRST, THEN THE DESCRIPTION. The description drops its note
+          # about a label once the label is on the pull request, so the add has
+          # to be known to have worked before the description is built. On every
+          # run, so a pull request that opened before a label existed gets it.
+          # Adding a label that is already there posts no event. A failed add
+          # does not stop the refresh: the note keeps naming those labels.
+          add=$(cat /tmp/labels-add.txt)
+          if [ -n "${add}" ]; then
+            if ! gh pr edit "${URL}" --add-label "${add}" > /dev/null; then
+              echo "::warning::could not add the labels ${add} to ${URL}; the description keeps naming them."
+              cp /tmp/labels-add.txt /tmp/labels-failed.txt
+            fi
+          fi
 
           python3 - <<'PY' > /tmp/body.md
           import json, os, re, secrets
@@ -356,21 +383,30 @@ jobs:
               return CLOSING.sub(lambda m: "Refs" + m.group(2), text)[:60000]
           # The draft's body names its labels, for a receiver that cannot add
           # them. This one can, so the note stays only for the labels this
-          # repository does not have.
+          # repository does not have and the labels it could not add.
           NOTE = "<!-- automation-labels -->"
           def label_note(body):
-              add = [n for n in open("/tmp/labels-add.txt").read().split(",") if n]
-              missing = [n for n in open("/tmp/labels-missing.txt").read().split(",") if n]
-              if not add and not missing:
+              def names(path):
+                  return [n for n in open(path).read().split(",") if n.strip()]
+              def quoted(labels):
+                  return ", ".join(f"`{n.strip()}`" for n in labels)
+              failed = names("/tmp/labels-failed.txt")
+              add = [n for n in names("/tmp/labels-add.txt") if n not in failed]
+              missing = names("/tmp/labels-missing.txt")
+              if not add and not missing and not failed:
                   return body
               i = body.find(NOTE)
               if i >= 0:
                   rest = body[i:].split("\n", 2)
                   tail = rest[2].strip() if len(rest) > 2 else ""
                   body = body[:i].rstrip() + ("\n\n" + tail if tail else "")
-              if missing:
-                  names = ", ".join(f"`{n}`" for n in missing)
-                  body += f"\n\n{NOTE}\n**Labels to add by hand:** {names}. This repository does not have them."
+              if missing or failed:
+                  note = f"**Labels to add by hand:** {quoted(missing + failed)}."
+                  if missing:
+                      note += f" This repository does not have {quoted(missing)}."
+                  if failed:
+                      note += f" The workflow could not add {quoted(failed)}."
+                  body += f"\n\n{NOTE}\n{note}"
               return body
           meta = json.load(open("/tmp/meta.json"))
           branch = os.environ["BRANCH"]
@@ -393,13 +429,6 @@ jobs:
           if 0 <= i < j and m not in body:
               open("/tmp/body.md", "w").write(cur[i:j + len(e)] + "\n" + body)
           PY
-          # On every run, so a pull request that opened before a label existed
-          # gets it. Adding a label that is already there posts no event.
-          add=$(cat /tmp/labels-add.txt)
-          if [ -n "${add}" ]; then
-            gh pr edit "${URL}" --add-label "${add}" > /dev/null \
-              || echo "::warning::could not add the labels ${add} to ${URL}"
-          fi
           if diff -q /tmp/current.md /tmp/body.md >/dev/null 2>&1; then
             echo "${URL}: description already current."
             exit 0
@@ -566,8 +595,19 @@ jobs:
           # and only a label this repository already has is added, because
           # adding a missing one would create it. A label that is missing is
           # named at the end of the description instead.
-          have=$(gh label list --repo "${GITHUB_REPOSITORY}" --limit 300 --json name --jq '.[].name' || true)
-          HAVE="${have}" python3 - <<'PY'
+          #
+          # A LOOKUP THAT FAILS IS NOT AN EMPTY LIST. Read as one, it made the
+          # description say that this repository has none of the labels. When the
+          # lookup fails nothing is added and nothing is called missing, so the
+          # note that the draft wrote stays as it is.
+          label_lookup=ok
+          if ! have=$(gh label list --repo "${GITHUB_REPOSITORY}" --limit 300 --json name --jq '.[].name'); then
+            label_lookup=failed
+            have=""
+            echo "::warning::could not list the labels of ${GITHUB_REPOSITORY}; the description keeps its note about labels."
+          fi
+          : > /tmp/labels-failed.txt
+          HAVE="${have}" LABEL_LOOKUP="${label_lookup}" python3 - <<'PY'
           import json, os
           ALLOWED = ("pr-tracker", "feedback", "test", "enhancement", "bug")
           try:
@@ -575,6 +615,8 @@ jobs:
           except Exception:
               wanted = None
           wanted = [name for name in ALLOWED if isinstance(wanted, list) and name in wanted]
+          if os.environ.get("LABEL_LOOKUP") != "ok":
+              wanted = []
           have = set(os.environ.get("HAVE", "").splitlines())
           open("/tmp/labels-add.txt", "w").write(",".join(n for n in wanted if n in have))
           open("/tmp/labels-missing.txt", "w").write(",".join(n for n in wanted if n not in have))
@@ -691,21 +733,30 @@ jobs:
               return "\n".join(lines)
           # The draft's body names its labels, for a receiver that cannot add
           # them. This one can, so the note stays only for the labels this
-          # repository does not have.
+          # repository does not have and the labels it could not add.
           NOTE = "<!-- automation-labels -->"
           def label_note(body):
-              add = [n for n in open("/tmp/labels-add.txt").read().split(",") if n]
-              missing = [n for n in open("/tmp/labels-missing.txt").read().split(",") if n]
-              if not add and not missing:
+              def names(path):
+                  return [n for n in open(path).read().split(",") if n.strip()]
+              def quoted(labels):
+                  return ", ".join(f"`{n.strip()}`" for n in labels)
+              failed = names("/tmp/labels-failed.txt")
+              add = [n for n in names("/tmp/labels-add.txt") if n not in failed]
+              missing = names("/tmp/labels-missing.txt")
+              if not add and not missing and not failed:
                   return body
               i = body.find(NOTE)
               if i >= 0:
                   rest = body[i:].split("\n", 2)
                   tail = rest[2].strip() if len(rest) > 2 else ""
                   body = body[:i].rstrip() + ("\n\n" + tail if tail else "")
-              if missing:
-                  names = ", ".join(f"`{n}`" for n in missing)
-                  body += f"\n\n{NOTE}\n**Labels to add by hand:** {names}. This repository does not have them."
+              if missing or failed:
+                  note = f"**Labels to add by hand:** {quoted(missing + failed)}."
+                  if missing:
+                      note += f" This repository does not have {quoted(missing)}."
+                  if failed:
+                      note += f" The workflow could not add {quoted(failed)}."
+                  body += f"\n\n{NOTE}\n{note}"
               return body
           meta = json.load(open("/tmp/meta.json"))
           branch = os.environ["BRANCH"]
