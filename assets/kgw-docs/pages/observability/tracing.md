@@ -207,9 +207,57 @@ kubectl delete service otel-collector -n {{< reuse "kgw-docs/snippets/namespace.
 kubectl delete configmap otel-collector-conf -n {{< reuse "kgw-docs/snippets/namespace.md" >}}
 ```
 
+{{< version exclude-if="2.3.x,2.4.x,2.5.x" >}}
+```sh
+kubectl delete listenerpolicy tracing-http -n {{< reuse "kgw-docs/snippets/namespace.md" >}}
+```
+{{< /version >}}
+
 ## Other configurations
 
 Review other common tracing configurations. These examples assume that the listener-level `ListenerPolicy` from [Enable tracing](#enable-tracing) and the OTel collector from [Deploy an OTel collector](#otel-collector) are already in place.
+
+{{% version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" %}}
+### Export traces over OTLP/HTTP {#otlp-http-tracing}
+
+If your OpenTelemetry collector receives OTLP/HTTP, set `httpService` in the tracing provider. The backend reference must point to a Kubernetes Service. You can also reference a static {{< reuse "kgw-docs/snippets/backend.md" >}} with a resolvable hostname.
+
+```yaml
+kubectl apply -f- <<EOF
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: ListenerPolicy
+metadata:
+  name: tracing-http
+  namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: http
+  default:
+    httpSettings:
+      tracing:
+        clientSampling: 100
+        randomSampling: 100
+        overallSampling: 100
+        provider:
+          openTelemetry:
+            httpService:
+              backendRef:
+                name: otel-collector
+                namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
+                port: 4318
+EOF
+```
+
+| Field | Description |
+|---|---|
+| `provider.openTelemetry.httpService.backendRef` | The Kubernetes Service or static {{< reuse "kgw-docs/snippets/backend.md" >}} that receives traces over OTLP/HTTP. |
+| `provider.openTelemetry.httpService.path` | Optional path for OTLP/HTTP trace requests. If you omit this field, the gateway uses `/v1/traces`. |
+| `provider.openTelemetry.httpService.timeout` | Optional timeout for OTLP/HTTP requests. If you omit this field, the timeout is `2s`. |
+| `provider.openTelemetry.httpService.requestHeadersToAdd` | Optional headers to add to each OTLP/HTTP request. |
+
+{{% /version %}}
 
 ### Custom span attributes {#custom-attributes}
 

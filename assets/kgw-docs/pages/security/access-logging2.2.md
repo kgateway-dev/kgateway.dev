@@ -4,7 +4,7 @@ Capture an access log for all the requests that enter the gateway.
 
 Access logs, sometimes referred to as audit logs, represent all traffic requests that pass through the gateway proxy. The access log entries can be customized to include data from the request, the routing destination, and the response. 
 
-Access logs can be written to a file, the `stdout` stream of the gateway proxy container, or exported to a gRPC server for custom handling. The access logs capture information from requests that the Envoy HttpConnectionManager in your gateway proxy handles.
+Access logs can be written to a file, the `stdout` stream of the gateway proxy container, or exported to a gRPC server{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}} or an OpenTelemetry backend over HTTP{{< /version >}} for custom handling. The access logs capture information from requests that the Envoy HttpConnectionManager in your gateway proxy handles.
 
 ### Envoy data that can be logged
 
@@ -186,6 +186,53 @@ Example output:
 <!-- TODO
 
 Need to figure out how to mount a volume for file-based
+
+-->
+
+{{% version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" %}}
+### OpenTelemetry access logs over OTLP/HTTP {#otlp-http-access-logs}
+
+If your OpenTelemetry collector receives OTLP/HTTP, set `openTelemetry.httpService` on an access log entry. The backend reference must point to a Kubernetes Service. You can also reference a static {{< reuse "kgw-docs/snippets/backend.md" >}} with a resolvable hostname.
+
+```yaml
+kubectl apply -f- <<EOF
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: ListenerPolicy
+metadata:
+  name: access-logs-http
+  namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: http
+  default:
+    httpSettings:
+      accessLog:
+      - openTelemetry:
+          httpService:
+            backendRef:
+              name: otel-collector
+              namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
+              port: 4318
+            logName: "http-gateway-access-logs"
+          body: >-
+            "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %RESPONSE_CODE%"
+EOF
+```
+
+| Field | Description |
+| ----- | ----------- |
+| `openTelemetry.httpService.backendRef` | The Kubernetes Service or static {{< reuse "kgw-docs/snippets/backend.md" >}} that receives access logs over OTLP/HTTP. |
+| `openTelemetry.httpService.logName` | Required name of the OTLP log stream. |
+| `openTelemetry.httpService.path` | Optional path for OTLP/HTTP log requests. If you omit this field, the gateway uses `/v1/logs`. |
+| `openTelemetry.httpService.timeout` | Optional timeout for OTLP/HTTP requests. If you omit this field, the timeout is `2s`. |
+| `openTelemetry.httpService.requestHeadersToAdd` | Optional headers to add to each OTLP/HTTP request. |
+| `openTelemetry.body` | Optional access log body format. |
+
+{{% /version %}}
+
+<!--
 
 ## Access logs to a file {#access-log-file-filesink}
 
@@ -632,6 +679,12 @@ The `tcpSettings.accessLog` field accepts the same sinks as `httpSettings.access
 ```sh
 kubectl delete ListenerPolicy access-logs -n {{< reuse "kgw-docs/snippets/namespace.md" >}}
 ```
+
+{{< version exclude-if="2.2.x,2.3.x,2.4.x,2.5.x" >}}
+```sh
+kubectl delete ListenerPolicy access-logs-http -n {{< reuse "kgw-docs/snippets/namespace.md" >}}
+```
+{{< /version >}}
 
 
 

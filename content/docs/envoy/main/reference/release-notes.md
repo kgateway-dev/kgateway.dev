@@ -55,6 +55,10 @@ You can now set the `grpcWeb` field on a TrafficPolicy to convert gRPC-Web reque
 
 For more information, see [gRPC-Web conversion]({{< link-hextra path="/traffic-management/grpc-web/" >}}).
 
+#### OTLP/HTTP export for ListenerPolicy telemetry {#v26-otlp-http-export-for-listenerpolicy-telemetry}
+
+You can now export ListenerPolicy OpenTelemetry traces and access logs over OTLP/HTTP by setting `httpService`. Use `httpService.backendRef` to point to a Kubernetes Service or static {{< reuse "kgw-docs/snippets/backend.md" >}}, and optionally set `path`, `timeout`, or `requestHeadersToAdd`. Access logs also require `logName`. For more information, see [Tracing]({{< link-hextra path="/observability/tracing/#otlp-http-tracing" >}}) and [Access logging]({{< link-hextra path="/security/access-logging/#otlp-http-access-logs" >}}).
+
 
 
 ### ⚒️ Installation changes {#v26-installation-changes}
