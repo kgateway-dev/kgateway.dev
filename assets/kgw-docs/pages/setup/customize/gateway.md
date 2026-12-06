@@ -60,6 +60,12 @@ You can use the built-in customization fields in the {{< reuse "kgw-docs/snippet
    - `json`: Emit logs in structured JSON format. For more information, see the [Envoy application logs documentation](https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/application_logging#printing-logs-in-json-format).
    - `text`: Emit logs in a custom text format. If you omit `logFormat`, Envoy uses `text` as the default format.
 
+   {{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
+   {{< reuse "kgw-docs/snippets/gatewayparameters.md" >}} values that become part of the Envoy bootstrap reach Envoy as literal strings. Do not use Go templates in `spec.kube.envoyContainer.bootstrap.logFormat`, `spec.kube.stats.matcher`, `spec.kube.stats.routePrefixRewrite`, or `spec.kube.stats.statsRoutePrefixRewrite`.
+
+   For stats fields, do not put quote characters inside the string unless Envoy must receive them. The proxy Helm chart quotes these strings in the generated bootstrap. Quote characters that you include in the YAML value become part of the value that Envoy receives.
+   {{< /version >}}
+
 2. Create a Gateway resource that references your custom {{< reuse "kgw-docs/snippets/gatewayparameters.md" >}}.
 
    ```yaml
