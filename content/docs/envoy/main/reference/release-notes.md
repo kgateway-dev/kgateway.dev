@@ -43,6 +43,10 @@ For more information, see [Backend TLS]({{< link-hextra path="/security/backend-
 
 For more information, see [Label selectors]({{< link-hextra path="/security/extauth/apikey/#label-selectors" >}}).
 
+#### Envoy bootstrap values are no longer Go templates {#v26-envoy-bootstrap-values-are-no-longer-go-templates}
+
+GatewayParameters values that are written into the Envoy bootstrap, such as `spec.kube.envoyContainer.bootstrap.logFormat` and `spec.kube.stats.matcher`, now reach Envoy as literal strings. Remove extra quote characters inside the YAML string from `spec.kube.stats.matcher`, `spec.kube.stats.routePrefixRewrite`, and `spec.kube.stats.statsRoutePrefixRewrite` values that relied on the previous template pass. For more information, see [Change proxy settings]({{< link-hextra path="/setup/customize/gateway/#built-in" >}}).
+
 ### 🌟 New features {#v26-new-features}
 
 #### Warn when controller memory tuning lacks a container memory limit {#v26-controller-memory-limit-warning}
