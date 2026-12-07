@@ -105,6 +105,9 @@ To use a header instead, set the `type` to `Header` and the name of the header.
 > [!NOTE]
 > If you set an `absoluteTimeout` that has no effect, the BackendConfigPolicy is still accepted, but its `Accepted` condition has the `PartiallyValid` reason and the following message: `spec.sessionPersistence.absoluteTimeout only has an effect for Cookie sessions with spec.sessionPersistence.cookie.lifetimeType Permanent`. Session persistence has no effect on Backends of the dynamic forward proxy type, and the policy reports this in the same way.
 
+> [!NOTE]
+> You must set the `cookie` field if the `type` is `Cookie`, including when you keep the default type, and the `header` field if the `type` is `Header`. To use a generated cookie name with the default cookie settings, set `sessionPersistence.cookie` to an empty object.
+
 {{% /tab %}}
 {{% tab name="HTTPRoute" %}}
 
