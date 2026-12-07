@@ -63,6 +63,10 @@ You can now set the `grpcWeb` field on a TrafficPolicy to convert gRPC-Web reque
 
 For more information, see [gRPC-Web conversion]({{< link-hextra path="/traffic-management/grpc-web/" >}}).
 
+#### ListenerPolicy tracing span names can be customized {#v26-listenerpolicy-tracing-span-names-can-be-customized}
+
+You can now customize the span names of downstream and upstream traces that the gateway listener emits by using the `operation` and `upstreamOperation` fields in a ListenerPolicy resource. For more information, see [Custom span names]({{< link-hextra path="/observability/tracing/#custom-span-names" >}}).
+
 
 
 ### ⚒️ Installation changes {#v26-installation-changes}
