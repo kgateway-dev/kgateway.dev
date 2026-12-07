@@ -57,7 +57,7 @@ For more information, see [gRPC-Web conversion]({{< link-hextra path="/traffic-m
 
 #### ListenerPolicy tracing span names can be customized {#v26-listenerpolicy-tracing-span-names-can-be-customized}
 
-ListenerPolicy `httpSettings.tracing` now supports `operation` and `upstreamOperation` to set downstream and upstream span names by using Envoy format strings. Set `spawnUpstreamSpan: true` when you set `upstreamOperation`. For more information, see [Custom span names]({{< link-hextra path="/observability/tracing/#custom-span-names" >}}).
+You can now customize the span names of downstream and upstream traces that the gateway listener emits by using the `operation` and `upstreamOperation` fields in a ListenerPolicy resource. For more information, see [Custom span names]({{< link-hextra path="/observability/tracing/#custom-span-names" >}}).
 
 
 

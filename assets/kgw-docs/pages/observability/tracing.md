@@ -214,7 +214,11 @@ Review other common tracing configurations. These examples assume that the liste
 {{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
 ### Custom span names {#custom-span-names}
 
-Set `operation` to customize the name of the downstream span that the listener emits. Set `upstreamOperation` to customize the name of the upstream span that the listener emits. Both fields accept Envoy format strings. For supported command operators, see the [Envoy command operators documentation](https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage#command-operators).
+You can set the following fields in your ListenerPolicy to customize the name of the span that the listener emits:
+* `tracing.operation`: Customizes the name of the downstream span, which is the request that the gateway proxy receives from the client. 
+* `tracing.upstreamOperation`: Customizes the name of the upstream span, which is the call that the gateway makes to a backend, such as httpbin. Note that this setting requires the `spawnUpstreamSpan` field to be set to `true`. 
+
+Both fields accept Envoy format strings. For supported command operators, see the [Envoy command operators documentation](https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage#command-operators).
 
 ```yaml
 kubectl apply -f- <<EOF
@@ -249,9 +253,10 @@ EOF
 
 | Field | Description |
 |---|---|
-| `default.httpSettings.tracing.operation` | The name of the downstream span. The value must contain 1-2048 characters. Envoy replaces unknown command operators with an empty string. |
+| `default.httpSettings.tracing.operation` | The name of the downstream span. The value must contain 1-2048 characters. Envoy replaces unknown command operators with an empty string. This value takes precedence over the route decorator and the `x-envoy-decorator-operation` request header. |
 | `default.httpSettings.tracing.spawnUpstreamSpan` | Set to `true` to emit upstream spans and to use `upstreamOperation`. |
 | `default.httpSettings.tracing.upstreamOperation` | The name of the upstream span. The value must contain 1-2048 characters. The API server rejects a ListenerPolicy that sets this field unless `spawnUpstreamSpan` is `true`. |
+
 {{< /version >}}
 
 ### Custom span attributes {#custom-attributes}
