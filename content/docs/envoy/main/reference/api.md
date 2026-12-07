@@ -4243,6 +4243,8 @@ _Appears in:_
 | `maxPathTagLength` _integer_ | Maximum length of the request path to extract and include in the HttpUrl tag. Used to truncate lengthy request paths to meet the needs of a tracing backend. Default: 256 |  | Minimum: 1 <br /> |
 | `attributes` _[CustomAttribute](#customattribute) array_ | A list of attributes with a unique name to create attributes for the active span. |  | MaxProperties: 2 <br />MinProperties: 1 <br /> |
 | `spawnUpstreamSpan` _boolean_ | Create separate tracing span for each upstream request if true. Defaults to false<br />Link to envoy docs for more info |  |  |
+| `operation` _string_ | Operation is the operation name of the downstream span.<br />It is an Envoy format string, so command operators such as<br />`%REQ(:AUTHORITY)%` may be used; unknown operators are replaced with an empty string.<br />When set, this takes precedence over the route decorator and the<br />`x-envoy-decorator-operation` header.<br />Ref: https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage#command-operators |  | MaxLength: 2048 <br />MinLength: 1 <br /> |
+| `upstreamOperation` _string_ | UpstreamOperation is the operation name of the upstream span.<br />It is an Envoy format string, so command operators such as<br />`%REQ(:AUTHORITY)%` may be used; unknown operators are replaced with an empty string.<br />It requires spawnUpstreamSpan to be true (enforced by validation).<br />Ref: https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage#command-operators |  | MaxLength: 2048 <br />MinLength: 1 <br /> |
 
 
 #### TracingProvider
