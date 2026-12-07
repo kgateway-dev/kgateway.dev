@@ -67,6 +67,10 @@ For more information, see [gRPC-Web conversion]({{< link-hextra path="/traffic-m
 
 You can now customize the span names of downstream and upstream traces that the gateway listener emits by using the `operation` and `upstreamOperation` fields in a ListenerPolicy resource. For more information, see [Custom span names]({{< link-hextra path="/observability/tracing/#custom-span-names" >}}).
 
+#### OTLP/HTTP export for access logs and traces {#v26-otlp-http-export-for-listenerpolicy-telemetry}
+
+You can now export OpenTelemetry traces and access logs over OTLP/HTTP by setting the `httpService` field in your ListenerPolicy resource. Use `httpService.backendRef` to point to a Kubernetes Service or static {{< reuse "kgw-docs/snippets/backend.md" >}}, and optionally set `path`, `timeout`, or `requestHeadersToAdd`. Access logs also require `logName`. For more information, see [Tracing]({{< link-hextra path="/observability/tracing/#otlp-http-tracing" >}}) and [Access logging]({{< link-hextra path="/security/access-logging/#otlp-http-access-logs" >}}).
+
 
 
 ### ⚒️ Installation changes {#v26-installation-changes}
