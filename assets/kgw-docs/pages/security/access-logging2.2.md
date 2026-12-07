@@ -192,43 +192,79 @@ Need to figure out how to mount a volume for file-based
 {{% version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" %}}
 ### OpenTelemetry access logs over OTLP/HTTP {#otlp-http-access-logs}
 
-If your OpenTelemetry collector receives OTLP/HTTP, set `openTelemetry.httpService` on an access log entry. The backend reference must point to a Kubernetes Service. You can also reference a static {{< reuse "kgw-docs/snippets/backend.md" >}} with a resolvable hostname.
+To export access logs to an OpenTelemetry collector over OTLP/HTTP, set `openTelemetry.httpService` on an access log entry. The port in `httpService.backendRef` must be a port that the collector Service exposes, so the collector must receive OTLP/HTTP logs on that port.
 
-```yaml
-kubectl apply -f- <<EOF
-apiVersion: gateway.kgateway.dev/v1alpha1
-kind: ListenerPolicy
-metadata:
-  name: access-logs-http
-  namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
-spec:
-  targetRefs:
-  - group: gateway.networking.k8s.io
-    kind: Gateway
-    name: http
-  default:
-    httpSettings:
-      accessLog:
-      - openTelemetry:
-          httpService:
-            backendRef:
-              name: otel-collector
-              namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
-              port: 4318
-            logName: "http-gateway-access-logs"
-          body: >-
-            "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %RESPONSE_CODE%"
-EOF
-```
+1. Deploy a minimal OpenTelemetry collector. For each request, the gateway sends an access log entry to the collector as an OpenTelemetry Protocol (OTLP) log record in an HTTP POST request to port 4318, and the collector prints the entry to its own logs. Deploying it in the same namespace as the ListenerPolicy (`{{< reuse "kgw-docs/snippets/namespace.md" >}}`) avoids the need for a `ReferenceGrant`. If you already deployed this collector in the [Tracing]({{< link-hextra path="/observability/tracing/" >}}) guide, skip this step.
 
-| Field | Description |
-| ----- | ----------- |
-| `openTelemetry.httpService.backendRef` | The Kubernetes Service or static {{< reuse "kgw-docs/snippets/backend.md" >}} that receives access logs over OTLP/HTTP. |
-| `openTelemetry.httpService.logName` | Required name of the OTLP log stream. |
-| `openTelemetry.httpService.path` | Optional path for OTLP/HTTP log requests. If you omit this field, the gateway uses `/v1/logs`. |
-| `openTelemetry.httpService.timeout` | Optional timeout for OTLP/HTTP requests. If you omit this field, the timeout is `2s`. |
-| `openTelemetry.httpService.requestHeadersToAdd` | Optional headers to add to each OTLP/HTTP request. |
-| `openTelemetry.body` | Optional access log body format. |
+   {{< reuse "kgw-docs/snippets/otel-collector.md" >}}
+
+2. Create a ListenerPolicy that exports access logs to the collector. The backend reference can point to a Kubernetes Service or to a static {{< reuse "kgw-docs/snippets/backend.md" >}} with a resolvable hostname.
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: gateway.kgateway.dev/v1alpha1
+   kind: ListenerPolicy
+   metadata:
+     name: access-logs-http
+     namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
+   spec:
+     targetRefs:
+     - group: gateway.networking.k8s.io
+       kind: Gateway
+       name: http
+     default:
+       httpSettings:
+         accessLog:
+         - openTelemetry:
+             httpService:
+               backendRef:
+                 name: otel-collector
+                 namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
+                 port: 4318
+               logName: "http-gateway-access-logs"
+               path: /v1/logs
+               timeout: 5s
+               requestHeadersToAdd:
+               - key: x-environment
+                 value: docs
+             body: "%REQ(:METHOD)% %REQ(X-ENVOY-ORIGINAL-PATH?:PATH)% %RESPONSE_CODE%"
+   EOF
+   ```
+
+   | Field | Description |
+   | ----- | ----------- |
+   | `openTelemetry.httpService.backendRef` | The Kubernetes Service or static {{< reuse "kgw-docs/snippets/backend.md" >}} that receives access logs over OTLP/HTTP. |
+   | `openTelemetry.httpService.logName` | The name of the OTLP log stream. This field is required. |
+   | `openTelemetry.httpService.path` | Optional path for OTLP/HTTP log requests. If you omit this field, the gateway uses `/v1/logs`. |
+   | `openTelemetry.httpService.timeout` | Optional timeout for each OTLP/HTTP request, such as `5s`. If you omit this field, the timeout is `2s`. |
+   | `openTelemetry.httpService.requestHeadersToAdd` | Optional list of headers to add to each OTLP/HTTP request. Each entry has a `key` and a `value`. |
+   | `openTelemetry.body` | Optional access log body format. |
+
+3. Send a request to the httpbin app.
+   {{< tabs >}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+   ```sh
+   curl -si http://$INGRESS_GW_ADDRESS:8080/get \
+   -H "host: www.example.com:8080"
+   ```
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
+   ```sh
+   curl -si localhost:8080/get \
+   -H "host: www.example.com"
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
+
+4. Check the OTel collector logs to verify that the collector receives the access log entry.
+   ```sh
+   kubectl logs otel-collector -n {{< reuse "kgw-docs/snippets/namespace.md" >}}
+   ```
+
+   Example output, truncated.
+   ```console
+   LogRecord #0
+   Body: Str(GET /get 200)
+   ```
 
 {{% /version %}}
 
@@ -680,7 +716,7 @@ The `tcpSettings.accessLog` field accepts the same sinks as `httpSettings.access
 kubectl delete ListenerPolicy access-logs -n {{< reuse "kgw-docs/snippets/namespace.md" >}}
 ```
 
-{{< version exclude-if="2.2.x,2.3.x,2.4.x,2.5.x" >}}
+{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
 ```sh
 kubectl delete ListenerPolicy access-logs-http -n {{< reuse "kgw-docs/snippets/namespace.md" >}}
 ```

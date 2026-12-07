@@ -43,6 +43,14 @@ For more information, see [Backend TLS]({{< link-hextra path="/security/backend-
 
 For more information, see [Label selectors]({{< link-hextra path="/security/extauth/apikey/#label-selectors" >}}).
 
+#### Envoy bootstrap values are no longer Go templates {#v26-envoy-bootstrap-values-are-no-longer-go-templates}
+
+The gateway proxy no longer runs the Envoy bootstrap through a Go template step when it starts. GatewayParameters values that kgateway writes into the bootstrap, such as `spec.kube.envoyContainer.bootstrap.logFormat` and `spec.kube.stats.matcher`, now reach Envoy exactly as written. Text in the `{{ .PodName }}` form is no longer replaced with a value.
+
+The proxy Helm chart now also quotes the `spec.kube.stats.matcher` patterns, `spec.kube.stats.routePrefixRewrite`, and `spec.kube.stats.statsRoutePrefixRewrite`. Before you upgrade, remove any quote characters that you added inside these values, because Envoy now receives them as part of the value. For example, change `safeRegex: "'[a-z].*'"` to `safeRegex: "[a-z].*"`.
+
+For more information, see [Filter stats]({{< link-hextra path="/observability/gateway-metrics/#filter-stats" >}}).
+
 ### 🌟 New features {#v26-new-features}
 
 #### Warn when controller memory tuning lacks a container memory limit {#v26-controller-memory-limit-warning}
@@ -55,9 +63,13 @@ You can now set the `grpcWeb` field on a TrafficPolicy to convert gRPC-Web reque
 
 For more information, see [gRPC-Web conversion]({{< link-hextra path="/traffic-management/grpc-web/" >}}).
 
-#### OTLP/HTTP export for ListenerPolicy telemetry {#v26-otlp-http-export-for-listenerpolicy-telemetry}
+#### ListenerPolicy tracing span names can be customized {#v26-listenerpolicy-tracing-span-names-can-be-customized}
 
-You can now export ListenerPolicy OpenTelemetry traces and access logs over OTLP/HTTP by setting `httpService`. Use `httpService.backendRef` to point to a Kubernetes Service or static {{< reuse "kgw-docs/snippets/backend.md" >}}, and optionally set `path`, `timeout`, or `requestHeadersToAdd`. Access logs also require `logName`. For more information, see [Tracing]({{< link-hextra path="/observability/tracing/#otlp-http-tracing" >}}) and [Access logging]({{< link-hextra path="/security/access-logging/#otlp-http-access-logs" >}}).
+You can now customize the span names of downstream and upstream traces that the gateway listener emits by using the `operation` and `upstreamOperation` fields in a ListenerPolicy resource. For more information, see [Custom span names]({{< link-hextra path="/observability/tracing/#custom-span-names" >}}).
+
+#### OTLP/HTTP export for access logs and traces {#v26-otlp-http-export-for-listenerpolicy-telemetry}
+
+You can now export OpenTelemetry traces and access logs over OTLP/HTTP by setting the `httpService` field in your ListenerPolicy resource. Use `httpService.backendRef` to point to a Kubernetes Service or static {{< reuse "kgw-docs/snippets/backend.md" >}}, and optionally set `path`, `timeout`, or `requestHeadersToAdd`. Access logs also require `logName`. For more information, see [Tracing]({{< link-hextra path="/observability/tracing/#otlp-http-tracing" >}}) and [Access logging]({{< link-hextra path="/security/access-logging/#otlp-http-access-logs" >}}).
 
 
 
