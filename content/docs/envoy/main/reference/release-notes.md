@@ -45,7 +45,11 @@ For more information, see [Label selectors]({{< link-hextra path="/security/exta
 
 #### Envoy bootstrap values are no longer Go templates {#v26-envoy-bootstrap-values-are-no-longer-go-templates}
 
-GatewayParameters values that are written into the Envoy bootstrap, such as `spec.kube.envoyContainer.bootstrap.logFormat` and `spec.kube.stats.matcher`, now reach Envoy as literal strings. Remove extra quote characters inside the YAML string from `spec.kube.stats.matcher`, `spec.kube.stats.routePrefixRewrite`, and `spec.kube.stats.statsRoutePrefixRewrite` values that relied on the previous template pass. For more information, see [Change proxy settings]({{< link-hextra path="/setup/customize/gateway/#built-in" >}}).
+The gateway proxy no longer runs the Envoy bootstrap through a Go template step when it starts. GatewayParameters values that kgateway writes into the bootstrap, such as `spec.kube.envoyContainer.bootstrap.logFormat` and `spec.kube.stats.matcher`, now reach Envoy exactly as written. Text in the `{{ .PodName }}` form is no longer replaced with a value.
+
+The proxy Helm chart now also quotes the `spec.kube.stats.matcher` patterns, `spec.kube.stats.routePrefixRewrite`, and `spec.kube.stats.statsRoutePrefixRewrite`. Before you upgrade, remove any quote characters that you added inside these values, because Envoy now receives them as part of the value. For example, change `safeRegex: "'[a-z].*'"` to `safeRegex: "[a-z].*"`.
+
+For more information, see [Filter stats]({{< link-hextra path="/observability/gateway-metrics/#filter-stats" >}}).
 
 ### 🌟 New features {#v26-new-features}
 
