@@ -99,12 +99,7 @@ menu:
         icon: github
 
 params:
-  # Google Tag Manager for the docs pages only (/docs/). GTM-52V76X4K is the
-  # Solo docs container; it sends to the "Solo Docs - GA4" property. This is in
-  # addition to services.googleAnalytics above, which still covers every page.
-  # The loader in layouts/_partials/custom/head-end.html runs only in production
-  # builds, only on /docs/ pages, and only when the page is served from
-  # gtmHostname, so deploy previews and local builds send nothing.
+  # Google Tag Manager for the docs pages only (/docs/).
   gtmContainerID: GTM-52V76X4K
   gtmHostname: kgateway.dev
 
