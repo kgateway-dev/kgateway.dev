@@ -99,6 +99,11 @@ menu:
         icon: github
 
 params:
+  # Google Tag Manager for the docs pages only (/docs/).
+  # Loaded from layouts/_partials/components/analytics/analytics.html.
+  gtmContainerID: GTM-52V76X4K
+  gtmHostname: kgateway.dev
+
   description: Kgateway is a feature-rich, fast, and flexible API gateway that is built on top of Envoy proxy and the Kubernetes Gateway API. It excels in function-level routing, supports legacy apps, microservices and serverless, offers robust discovery capabilities, integrates seamlessly with open-source projects, and is designed to support hybrid applications with various technologies, architectures, protocols, and clouds.
 
   # Default social-share image for OpenGraph / Twitter cards (og:image),
