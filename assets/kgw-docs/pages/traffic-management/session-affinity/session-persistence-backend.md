@@ -95,7 +95,7 @@ To use a header instead, set the `type` to `Header` and the name of the header.
 | Setting | Description |
 | -- | -- |
 | `targetRefs` | The Service or Backend that the policy applies to. |
-| `type` | The request property, either `Header` or `Cookie`, to base session persistence on. Defaults to `Cookie`. |
+| `type` | The request property, either `Header` or `Cookie`, to base session persistence on. Defaults to `Cookie`. If the `type` is `Cookie`, including the default, you must also set `cookie`. To use a generated cookie name with the default cookie settings, set `cookie` to an empty object (`cookie: {}`). If the `type` is `Header`, you must also set `header`. |
 | `cookie.name` | The name of the cookie that the proxy sends in response to the client and that the client reuses in subsequent requests. If you do not set a name, a unique name such as `kgw-sp-1cccccdd2c8865e2` is generated for each backend. To prevent unpredictable behavior or rejection, do not reuse cookie names. Do not use the same name for backends in the same traffic split, because clients lose their session whenever the split switches backends. |
 | `cookie.path` | The `Path` attribute of the cookie. Defaults to `/`. |
 | `cookie.lifetimeType` | Whether the cookie has a `Permanent` or a `Session`-based lifetime. A permanent cookie persists until its expiry time, while a session cookie is deleted when the current session ends. Defaults to `Session`. When set to `Permanent`, `absoluteTimeout` is required. |
@@ -104,9 +104,6 @@ To use a header instead, set the `type` to `Header` and the name of the header.
 
 > [!NOTE]
 > If you set an `absoluteTimeout` that has no effect, the BackendConfigPolicy is still accepted, but its `Accepted` condition has the `PartiallyValid` reason and the following message: `spec.sessionPersistence.absoluteTimeout only has an effect for Cookie sessions with spec.sessionPersistence.cookie.lifetimeType Permanent`. Session persistence has no effect on Backends of the dynamic forward proxy type, and the policy reports this in the same way.
-
-> [!NOTE]
-> You must set the `cookie` field if the `type` is `Cookie`, including when you keep the default type, and the `header` field if the `type` is `Header`. To use a generated cookie name with the default cookie settings, set `sessionPersistence.cookie` to an empty object.
 
 {{% /tab %}}
 {{% tab name="HTTPRoute" %}}
