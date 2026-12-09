@@ -403,6 +403,11 @@
 
         {{/* Docs dropdown — renders on all pages using this navbar */}}
         {{- if eq .Name "Docs" -}}
+          {{- /* The offline build (`params.offline`) holds one product's docs,
+                 so a product switcher has nothing to switch to, and its
+                 Agentgateway entry goes to another host. The version dropdown
+                 below still renders. */ -}}
+          {{- if not site.Params.offline -}}
           {{- $activeClass := "hx:text-gray-600 hx:hover:text-gray-800 hx:dark:text-gray-400 hx:dark:hover:text-gray-200" -}}
           <div class="dropdown hx:relative hx:-ml-2 nav-desktop-only">
             <a
@@ -418,8 +423,13 @@
               <a href="https://agentgateway.dev/docs/kubernetes/latest/" class="hx:block hx:px-4 hx:py-3 hx:text-sm hx:text-gray-700 hx:dark:text-gray-300 hx:hover:bg-gray-100">Agentgateway<svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline;vertical-align:middle;margin-left:4px;opacity:0.6"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></a>
             </div>
           </div>
+          {{- end -}}
           {{- /* Version dropdown — immediately after Docs, docs pages only. */ -}}
-          {{- if and $versions $version -}}
+          {{- /* Only when there is more than one version to pick. A one-version
+                 build (`make build-offline VERSION=…`) lists just the version
+                 it holds, and a picker with one entry does nothing. The public
+                 site always lists several, so it is unaffected. */ -}}
+          {{- if and $versions $version (gt (len $versions) 1) -}}
           <div class="dropdown hx:relative nav-desktop-only">
             <button class="hx:text-sm hx:font-normal hx:text-gray-600 hx:hover:text-gray-800 hx:dark:text-gray-400 hx:dark:hover:text-gray-200 hx:inline-flex hx:items-center hx:whitespace-nowrap hx:px-3 hx:py-2 hx:cursor-pointer hx:bg-transparent hx:border-0" type="button">
               {{- $foundVersion := false -}}
@@ -537,6 +547,12 @@
       </button>
     {{- end -}}
 
+    {{- /* Resources and Blog. Left out of the offline build (`params.offline`,
+           hugo-offline.yaml), which does not build those pages: nearly every
+           link on them goes to YouTube, solo.io, or GitHub. The desktop navbar
+           gets the same result from the `menu.main` list in hugo-offline.yaml,
+           which also drops the GitHub icon here and on desktop. */ -}}
+    {{- if not site.Params.offline -}}
     {{- /* Resources section header + sub-links. */ -}}
     <div class="nav-mobile-drawer-section">
       <div class="nav-mobile-drawer-header">Resources</div>
@@ -550,16 +566,20 @@
     <div class="nav-mobile-drawer-section">
       <a href="/blog" class="nav-mobile-drawer-header nav-mobile-drawer-header-link">Blog</a>
     </div>
+    {{- end -}}
 
-    {{- /* Docs section header + section switcher children. */ -}}
+    {{- /* Docs section header + section switcher children. Not in the offline
+           build, for the same reason as the desktop Docs dropdown above. */ -}}
+    {{- if not site.Params.offline -}}
     <div class="nav-mobile-drawer-section">
       <div class="nav-mobile-drawer-header">Docs</div>
       <a class="nav-mobile-drawer-link" href="/docs/envoy/latest">Kgateway (Envoy)</a>
       <a class="nav-mobile-drawer-link" href="https://agentgateway.dev/docs/kubernetes/latest/">Agentgateway</a>
     </div>
+    {{- end -}}
 
     {{- /* Version section header — only on a versioned docs page. */ -}}
-    {{ if and $versions $version }}
+    {{ if and $versions $version (gt (len $versions) 1) }}
       <div class="nav-mobile-drawer-section">
         <div class="nav-mobile-drawer-header">Version</div>
         <ul class="nav-mobile-drawer-version-list">

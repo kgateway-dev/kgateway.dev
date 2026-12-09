@@ -23,6 +23,12 @@ params:
   feedback:
     enable: false
 
+  # The home page is a marketing landing page, and the offline build is the
+  # docs only (see `cascade` below). Send it straight to the docs. A section
+  # landing page rather than a version, so it resolves in a one-version build
+  # (`make build-offline VERSION=…`) whichever version that is.
+  homeRedirect: /docs/envoy
+
   # Figtree, the heading font, is this repo's own (the module bundles the
   # brand font, Open Sans). Files and licence: assets/fonts/offline/.
   offlineFonts:
@@ -47,3 +53,28 @@ params:
 services:
   googleAnalytics:
     ID: ""
+
+# Docs only. The blog, Resources, Learning paths, and Slack invite pages are not
+# built: nearly every link on them goes to YouTube, solo.io, or GitHub, so
+# offline they load but look broken, and the blog alone is about half of a
+# one-version build. The navbar and footer links that lead off the site go too:
+# `menu.main` below drops Resources, Blog, and the GitHub icon, and navbar.html
+# and footer.html leave out the Docs product switcher, the hard-coded mobile-menu
+# entries, and the footer's community links when `params.offline` is set.
+cascade:
+  - target:
+      path: "{/blog,/blog/**,/resources,/resources/**,/learn,/learn/**,/slack}"
+    build:
+      render: never
+      list: never
+
+# hugo.yaml's `menu.main` with only Search: no Resources, Blog, or GitHub icon.
+# A list in a later --config file replaces the earlier one. The Docs entry
+# that carries the version dropdown comes from content front matter, not from
+# this list, so it is unaffected.
+menu:
+  main:
+    - name: Search
+      weight: 5
+      params:
+        type: search

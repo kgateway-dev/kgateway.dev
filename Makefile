@@ -33,6 +33,7 @@ build: check-node-deps
 # (git-ignored by the `public-*/` rule) so it never mixes with a normal build.
 #
 #   make build-offline                  # site in public-offline/
+#   make build-offline VERSION=latest   # one version tree only (any target)
 #   make offline-tarball                # + kgateway-docs-offline.tar.gz
 #   make offline-image                  # + container image kgateway-docs:offline
 #   docker run --rm -p 8080:8080 kgateway-docs:offline
@@ -41,7 +42,8 @@ OFFLINE_IMAGE ?= kgateway-docs:offline
 .PHONY: build-offline
 build-offline: check-node-deps
 	rm -rf $(OFFLINE_DIR)
-	hugo160 --gc --minify --config hugo.yaml,hugo-offline.yaml --destination $(OFFLINE_DIR)
+	@$(if $(VERSION),python3 scripts/local-version-config.py --version $(VERSION) --only-listed,:)
+	hugo160 --gc --minify --config hugo.yaml$(if $(VERSION),$(COMMA)hugo-local-version.yaml),hugo-offline.yaml --destination $(OFFLINE_DIR)
 
 .PHONY: offline-tarball
 offline-tarball: build-offline

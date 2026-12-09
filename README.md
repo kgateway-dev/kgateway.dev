@@ -20,6 +20,51 @@
 
 5. Visit http://localhost:1313/
 
+## Build the docs for offline use
+
+You can build a copy of the docs that loads nothing from the internet, for readers on an air-gapped network. Build it on a machine with internet access, then copy the result into the air-gapped network.
+
+The offline copy is the docs only. Compared with the public site, the offline copy leaves out the following:
+
+* The blog, Resources, Learning paths, and Slack pages.
+* Navbar and footer links to other sites, such as GitHub and the social media links.
+* The Docs product switcher, plus the version dropdown in a one-version build.
+* Google Analytics, the Scarf pixel, and the page feedback widget.
+* The **Open in Claude**, **Open in ChatGPT**, **Open in Perplexity**, **Connect to Docs MCP**, and **Download all docs (PDF)** menu items.
+
+Fonts and the search index are bundled into the copy. The home page sends readers straight to the docs. Links inside the docs content that point to other sites, such as the Kubernetes Gateway API docs, still need internet access.
+
+#### Build the offline copy
+
+Complete the steps in [Getting Started](#getting-started) first. The container image targets also need Docker.
+
+| Command | Builds |
+|---|---|
+| `make build-offline` | The offline site in `public-offline/`. |
+| `make offline-tarball` | The offline site, packed as `kgateway-docs-offline.tar.gz` with a Dockerfile inside. |
+| `make offline-image` | A container image, `kgateway-docs:offline`, that serves the offline site with nginx. Set `OFFLINE_IMAGE=<name:tag>` to change the image name. |
+
+Each command builds every docs version by default. Add `VERSION=<linkVersion>`, such as `VERSION=latest` or `VERSION=2.4.x`, to build only one version. A one-version tarball of `latest` is about 25 MB.
+
+The offline settings live in `hugo-offline.yaml`, which the build layers on top of `hugo.yaml`. The public build never reads `hugo-offline.yaml`.
+
+#### Serve the offline copy
+
+Pick one of the following ways to serve the offline copy in the air-gapped network. The site must be served from the root of a host, such as `http://docs.example.internal/`, not from a subpath.
+
+* **Container image**: Copy the tarball into the air-gapped network. Then, unpack the tarball, build the image from the Dockerfile inside, and run it.
+  ```sh
+  mkdir kgateway-docs
+  tar -xzf kgateway-docs-offline.tar.gz -C kgateway-docs
+  docker build -t kgateway-docs kgateway-docs
+  docker run --rm -p 8080:8080 kgateway-docs
+  ```
+  Open http://localhost:8080/. The image runs nginx as a non-root user on port 8080. The image build needs the `nginxinc/nginx-unprivileged:1.29-alpine` base image, so mirror that image into your registry first.
+* **Your own web server**: Unpack the tarball into the web root of any static web server, such as nginx, Apache HTTP Server, or Caddy. The server must serve `index.html` for folder URLs, which most servers do by default.
+* **One person, no server setup**: Unpack the tarball, then run `python3 -m http.server 8080` in that folder.
+
+Opening `index.html` directly from disk does not work, because search and folder links need a web server.
+
 ## Contributing
 
 ### General Pull Request Guidelines

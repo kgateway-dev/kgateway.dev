@@ -12,6 +12,10 @@
         Kgateway was originally created by <a class="text-secondary-link" href="https://www.solo.io/">Solo.io</a> and was known as Gloo.
       </span>
     </div>
+    {{- /* Community links. Left out of the offline build (`params.offline`):
+           every one goes to another host, and /slack is a page the offline
+           build does not build (see `cascade` in hugo-offline.yaml). */}}
+    {{- if not site.Params.offline }}
     <div class="flex flex-col flex-wrap md:flex-row gap-[2.5625rem] items-center md:max-h-[3.1875rem] justify-end">
       <a class="link flex items-center gap-2 whitespace-nowrap text-secondary-link text-[1.125rem] leading-[1.6875rem] md:text-base" href="https://github.com/kgateway-dev/kgateway">
         <span class="dark:hidden">{{ partial "utils/icon.html" (dict "name" "github" "attributes" "class='fill-secondary-link h-6 w-6'") }}</span>
@@ -41,8 +45,9 @@
       <a class="link flex items-center whitespace-nowrap text-secondary-link" href="https://www.youtube.com/@kgateway-dev">
         {{ partial "utils/icon.html" (dict "name" "youtube" "attributes" "class='fill-secondary-link w-10 h-6'") }}
         YouTube
-      </a>                  
+      </a>
     </div>
+    {{- end }}
   </div>
 
   <div class="flex flex-col max-w-[1440px] items-center mx-auto pt-24">

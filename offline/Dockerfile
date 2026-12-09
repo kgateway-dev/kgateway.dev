@@ -16,7 +16,14 @@
 FROM nginxinc/nginx-unprivileged:1.29-alpine
 
 # The default server block already serves index.html for folder URLs, which is
-# all a Hugo site needs. This replaces it only to add the site's own 404 page.
+# all a Hugo site needs. This replaces it to add the site's own 404 page and to
+# turn off absolute redirects. The site links to folders without a trailing
+# slash (/blog, /resources), and nginx answers those with a redirect to the
+# slash form. By default the redirect names nginx's own port inside the
+# container (http://localhost:8080/blog/), so with `-p 18080:8080`, or behind
+# any proxy, every such link lands on an address that does not answer.
+# `absolute_redirect off` sends just the path (/blog/), which the browser
+# resolves against the address it is already on.
 COPY <<'EOF' /etc/nginx/conf.d/default.conf
 server {
     listen       8080;
@@ -24,6 +31,7 @@ server {
     root         /usr/share/nginx/html;
     index        index.html;
     error_page   404 /404.html;
+    absolute_redirect off;
 }
 EOF
 
