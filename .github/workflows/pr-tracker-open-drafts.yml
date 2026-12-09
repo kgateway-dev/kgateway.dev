@@ -10,8 +10,9 @@
 # repository's own GITHUB_TOKEN. Nothing outside this repository can write to
 # it, and maintainers here can turn it off by deleting this file.
 #
-# WHAT IT DOES. Once a day it lists branches named pr-tracker-draft-* on the
-# fork, skips any that already have a pull request, applies the branch's
+# WHAT IT DOES. Once a day it lists the branches on the fork whose tip commit
+# the drafting side signed, whatever they are named. It skips any that
+# already have a pull request, applies the branch's
 # documentation changes onto a branch here, and opens the pull request. Title
 # and body come from the message of the branch's tip commit, an empty commit the
 # drafting run signs. It changes no file, so nothing of it appears in the diff
@@ -53,7 +54,6 @@ env:
   # The fork the drafting pipeline pushes to. It is public, so every read of it
   # below is unauthenticated.
   FORK_REPO: solo-io/kgateway.dev-docs-draft
-  BRANCH_PREFIX: pr-tracker-draft
   # The ONLY paths a draft may touch. Anything else in the branch is a reason to
   # skip the branch entirely rather than to copy part of it.
   ALLOWED_PATHS: 'content/docs assets'
@@ -66,12 +66,14 @@ env:
   # misconfigured. Rotate it here and in the drafting side's secret together.
   # Fingerprint SHA256:I7Bl2OInlVOMiHf4r2/vLs5Qf1O26Lny5sTUEfi/FqQ, created 2026-09-23.
   DRAFTS_SIGNING_KEY: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMyHmGhaENLYud+MXpz72Y+swQQdgGEnRdFUrsr8F39P pr-tracker-drafts'
-  # A cap on pull requests opened per run, so a flood of branches on the fork
-  # cannot run up this repository's Actions minutes. The rest wait for the next
-  # run. Applied to the branches that still NEED a pull request, never to the
-  # full list: nothing deletes branches from the fork, so merged drafts pile up,
-  # and a cap on the full list gave every slot to them and none to new drafts.
-  MAX_BRANCHES: 20
+  # The most pull requests one run can open. GitHub allows 256 jobs in one
+  # matrix, and a longer list fails the whole run, so nothing opens at all. The
+  # number is that ceiling and not a throttle: every draft that needs a pull
+  # request gets one in the same run. Any left over wait for the next run.
+  # Applied to the branches that still NEED a pull request, never to the full
+  # list: nothing deletes branches from the fork, so merged drafts pile up, and a
+  # cap on the full list gave every slot to them and none to new drafts.
+  MAX_BRANCHES: 256
 
 jobs:
   find:
@@ -90,6 +92,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ONLY: ${{ inputs.branch }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
 
@@ -98,9 +101,33 @@ jobs:
           else
             # A read of a public repository. `gh` wants a token present; this
             # one carries no access to the fork and needs none.
-            candidates=$(gh api --paginate "repos/${FORK_REPO}/branches" \
-              --jq ".[].name | select(startswith(\"${BRANCH_PREFIX}\"))")
+            candidates=$(gh api --paginate "repos/${FORK_REPO}/branches" --jq ".[].name")
           fi
+
+          # THE SIGNATURE PICKS THE BRANCHES, NOT THE NAME. Any pipeline on the
+          # drafting side can deliver a branch under a name of its own, so no
+          # name prefix is required. The fork also carries branches that are
+          # not drafts, such as its copy of this repository's default branch.
+          # Those are not signed by the drafting side's key and are skipped
+          # here quietly, before anything looks for their pull request. The
+          # open job checks the signature again and trusts nothing from here.
+          if [ -z "${DRAFTS_SIGNING_KEY}" ]; then
+            echo "::error::DRAFTS_SIGNING_KEY is not set, so no draft branch can be told from any other branch."
+            exit 1
+          fi
+          want=$(printf '%s\n' "${DRAFTS_SIGNING_KEY}" | ssh-keygen -lf - 2>/dev/null | awk '{print $2}' || true)
+          if [ -z "${want}" ]; then
+            echo "::error::DRAFTS_SIGNING_KEY is not a public key ssh-keygen can read."
+            exit 1
+          fi
+          signers="${RUNNER_TEMP}/allowed_signers"
+          printf 'action@github.com namespaces="git" %s\n' "${DRAFTS_SIGNING_KEY}" > "${signers}"
+          # Every branch tip in one fetch, commits only: a signature is checked
+          # against the commit object, so no tree or file is downloaded.
+          v="$(mktemp -d)"
+          git -C "$v" init -q
+          git -C "$v" fetch -q --depth 1 --filter=tree:0 "https://github.com/${FORK_REPO}.git" \
+            '+refs/heads/*:refs/remotes/drafts/*'
 
           # BRANCH NAMES ARE INPUT FROM ANOTHER ORGANIZATION, and git allows `"`,
           # `$` and backticks in a ref name. So every name is held to the shape
@@ -108,13 +135,38 @@ jobs:
           # is never echoed (a crafted one could carry a workflow command), and
           # the JSON below is built by jq rather than by pasting names into it.
           valid=()
+          odd=0
+          unsigned=0
           for branch in ${candidates}; do
-            if [[ "${branch}" =~ ^${BRANCH_PREFIX}-[A-Za-z0-9._-]+$ ]]; then
+            # No leading `-`, so a name can never be read as an option.
+            if ! [[ "${branch}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+              odd=$((odd + 1))
+              continue
+            fi
+            # NEVER THE DEFAULT BRANCH. A draft is opened against it, so a
+            # branch of that name cannot be a draft whoever signed it.
+            if [ "${branch}" = "${DEFAULT_BRANCH}" ]; then
+              unsigned=$((unsigned + 1))
+              continue
+            fi
+            # SSH ONLY, AND THIS KEY ONLY, as in the open job's guard.
+            got=$(git -C "$v" -c gpg.format=ssh -c "gpg.ssh.allowedSignersFile=${signers}" \
+                  -c gpg.openpgp.program=false -c gpg.x509.program=false \
+                  log -1 --format='%G?|%GF' "refs/remotes/drafts/${branch}" 2>/dev/null || true)
+            if [ "${got}" = "G|${want}" ]; then
               valid+=("${branch}")
             else
-              echo "::warning::skipped a branch whose name is not a draft branch name"
+              unsigned=$((unsigned + 1))
             fi
           done
+          # Counts only. A rejected name is never echoed, and a branch that is
+          # not a draft is no cause for a warning on every daily run.
+          echo "${#valid[@]} signed draft branch(es); ${unsigned} branch(es) skipped as not signed by the drafting side; ${odd} skipped for an unusable name."
+          # A BRANCH SOMEBODY ASKED FOR BY NAME IS NOT SKIPPED QUIETLY.
+          if [ -n "${ONLY}" ] && [ "${#valid[@]}" -eq 0 ]; then
+            echo "::error::the branch named in the run is not on the fork, or its tip is not signed by the drafting side's key."
+            exit 1
+          fi
           # THREE OUTCOMES. No pull request: open one. An OPEN one: keep its
           # description in sync, because the drafting side can rewrite the body
           # on a re-run, but only when this workflow opened it. MERGED or
