@@ -92,7 +92,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ONLY: ${{ inputs.branch }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
 
@@ -111,6 +110,15 @@ jobs:
           # Those are not signed by the drafting side's key and are skipped
           # here quietly, before anything looks for their pull request. The
           # open job checks the signature again and trusts nothing from here.
+          # LOOKED UP, NOT READ FROM THE EVENT. A `schedule` event carries no
+          # repository payload, so `github.event.repository.default_branch` is
+          # empty on the daily run, the one that matters.
+          DEFAULT_BRANCH=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)
+          if [ -z "${DEFAULT_BRANCH}" ]; then
+            echo "::error::could not look up the default branch of ${GITHUB_REPOSITORY}."
+            exit 1
+          fi
+
           if [ -z "${DRAFTS_SIGNING_KEY}" ]; then
             echo "::error::DRAFTS_SIGNING_KEY is not set, so no draft branch can be told from any other branch."
             exit 1
@@ -137,6 +145,8 @@ jobs:
           valid=()
           odd=0
           unsigned=0
+          unsigned_drafts=0
+          recent=$(( $(date +%s) - 30 * 86400 ))
           for branch in ${candidates}; do
             # No leading `-`, so a name can never be read as an option.
             if ! [[ "${branch}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
@@ -157,11 +167,27 @@ jobs:
               valid+=("${branch}")
             else
               unsigned=$((unsigned + 1))
+              # A DRAFT THAT FAILS ITS SIGNATURE IS NOT SKIPPED QUIETLY. The
+              # metadata marker says the branch is a draft, so the likely cause
+              # is a key rotated on the drafting side but not here. The fork's
+              # copy of the default branch and its other non-draft branches
+              # carry no marker, so they never warn. ONLY RECENT TIPS WARN:
+              # merged drafts stay on the fork, and after a correct rotation
+              # every old one fails the new key. The name already passed the
+              # check above, so echoing it is safe.
+              msg=$(git -C "$v" log -1 --format='%ct%n%B' "refs/remotes/drafts/${branch}" 2>/dev/null || true)
+              when=$(head -n 1 <<< "${msg}")
+              if [[ "${when}" =~ ^[0-9]+$ ]] && [ "${when}" -gt "${recent}" ] \
+                && grep -qxF -- "-----BEGIN ${METADATA_MARKER}-----" <<< "${msg}"; then
+                unsigned_drafts=$((unsigned_drafts + 1))
+                echo "::warning::${branch} carries draft metadata, but its tip is not signed by DRAFTS_SIGNING_KEY. If the drafting side rotated its key, update DRAFTS_SIGNING_KEY in this workflow."
+              fi
             fi
           done
           # Counts only. A rejected name is never echoed, and a branch that is
           # not a draft is no cause for a warning on every daily run.
-          echo "${#valid[@]} signed draft branch(es); ${unsigned} branch(es) skipped as not signed by the drafting side; ${odd} skipped for an unusable name."
+          counts="${#valid[@]} signed draft branch(es); ${unsigned} branch(es) skipped as not signed by the drafting side, ${unsigned_drafts} of them recent drafts; ${odd} skipped for an unusable name."
+          echo "${counts}"
           # A BRANCH SOMEBODY ASKED FOR BY NAME IS NOT SKIPPED QUIETLY.
           if [ -n "${ONLY}" ] && [ "${#valid[@]}" -eq 0 ]; then
             echo "::error::the branch named in the run is not on the fork, or its tip is not signed by the drafting side's key."
@@ -234,6 +260,12 @@ jobs:
           printf 'branches=%s\n' "$(printf '%s\n' "${needed[@]+"${needed[@]}"}" | jq -R . | jq -sc 'map(select(. != ""))')" >> "$GITHUB_OUTPUT"
           printf 'refresh=%s\n' "$(printf '%s\n' "${refresh[@]+"${refresh[@]}"}" | jq -sc 'map(select(. != null))')" >> "$GITHUB_OUTPUT"
           {
+            echo "${counts}"
+            if [ "${unsigned_drafts}" -gt 0 ]; then
+              echo ""
+              echo "**${unsigned_drafts} recent draft branch(es) failed the signature check.** See the warnings in the log. A key rotated on the drafting side but not here is the likely cause."
+              echo ""
+            fi
             echo "${#needed[@]} branch(es) need a pull request."
             echo "${#refresh[@]} open pull request(s) will have their description refreshed."
           } >> "$GITHUB_STEP_SUMMARY"
