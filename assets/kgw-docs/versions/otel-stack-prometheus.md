@@ -1,1 +1,1 @@
-{{% version include-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}75.6.1{{% /version %}}{{% version exclude-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}94.4.0{{% /version %}}
+{{% version include-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}75.6.1{{% /version %}}{{% version exclude-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}94.6.0{{% /version %}}
