@@ -16,26 +16,20 @@
 {{/* Consumer-local PostCSS pipeline. The module ships the docs-theme-extras
      CSS (component baseline + brand layer) via themeExtras/head-end.html;
      this bundle on top carries kgateway-specific Tailwind utility usage. */}}
-{{- /* Production builds the bundle in a templates.Defer block, which Hugo runs
-       after every page has rendered, so Tailwind reads a complete
-       hugo_stats.json. This used to be `resources.PostProcess`, which Hugo has
-       deprecated in favour of templates.Defer (gohugoio/hugo#15086), and which
-       broke docs-theme-extras's search: a page that carries a PostProcess
-       placeholder never gets its templates.Defer placeholders replaced, so the
-       module's deferred search <script> tag shipped as a literal
-       `__hdeferred/...` string and search never loaded. `key` makes Hugo build
-       the bundle once and reuse it on every page. Variables outside a Defer
-       block are not visible inside it, so the options are built inside. */ -}}
-{{- if hugo.IsProduction }}
-{{- with (templates.Defer (dict "key" "kgateway-styles")) }}
-{{- $options := dict "inlineImports" true "config" "./assets/css/postcss.config.js" }}
-{{- $styles := resources.Get "css/styles.css" | css.PostCSS $options | minify | fingerprint }}
-<link href="{{ $styles.Permalink }}" rel="stylesheet" integrity="{{ $styles.Data.Integrity }}" />
-{{- end }}
-{{- else }}
+{{/* templates.Defer runs after every page has rendered, so Tailwind sees the
+     complete hugo_stats.json. It replaces resources.PostProcess, which Hugo has
+     deprecated and which stops the module's deferred search <script> tag from
+     rendering. Variables from outside the block are not visible inside it. */}}
+{{ with (templates.Defer (dict "key" "kgateway-styles")) }}
 {{ $options := dict "inlineImports" true "config" "./assets/css/postcss.config.js" }}
-{{ $styles := resources.Get "css/styles.css" | css.PostCSS $options }}
+{{ $styles := resources.Get "css/styles.css" }}
+{{ $styles = $styles | css.PostCSS $options }}
+{{- if hugo.IsProduction }}
+{{ $styles = $styles | minify | fingerprint }}
+<link href="{{ $styles.Permalink }}" rel="stylesheet" integrity="{{ $styles.Data.Integrity }}" />
+{{- else }}
 <link href="{{ $styles.Permalink }}" rel="stylesheet" />
+{{ end }}
 {{ end }}
 
 {{/* Font preconnects — perf hints. The module's themeExtras/head-end.html

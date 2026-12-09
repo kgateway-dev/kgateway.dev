@@ -8,6 +8,10 @@ Consider the difference:
 
 The GRPCRoute approach is more readable, less error-prone, and aligns with the Gateway API's role-oriented philosophy.
 
+{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
+To call gRPC services from browser clients that use the gRPC-Web protocol, see [gRPC-Web conversion]({{< link-hextra path="/traffic-management/grpc-web/" >}}).
+{{< /version >}}
+
 ## Before you begin
 
 1. Follow the [Get started guide]({{< link-hextra path="/quickstart/" >}}) to install kgateway.
@@ -90,7 +94,7 @@ Steps to set up the sample gRPC service:
    spec:
     containers:
        - name: grpcurl
-         image: docker.io/fullstorydev/grpcurl:v1.8.7-alpine
+         image: docker.io/fullstorydev/grpcurl:v{{% version include-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}1.8.7{{% /version %}}{{% version exclude-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}1.9.3{{% /version %}}-alpine
          command:
            - sleep
            - "infinity"

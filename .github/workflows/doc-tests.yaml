@@ -18,13 +18,14 @@ name: Doc tests
 # A pull request runs only the scenarios its changed files reach (see "Select
 # tests for changed files"); the schedule and manual runs run all of them.
 #
-# Jobs: "Select tests" picks the scenarios once and splits the Linux ones into
-# shards by version tree and docs section. A shard job, such as "latest ·
-# security 2/4", runs that shard's scenarios in kind clusters. "Run schema
-# checks" runs the schema scenarios, with no cluster. "[macos] <scenarios>"
+# Jobs: "Discover test cases" picks the scenarios once and splits the Linux
+# ones into shards by version tree and docs section. A shard job is named
+# after its scenarios, such as "cors::functional (envoy/latest), ...", the
+# same as the agentgateway site's doc tests, and runs them in kind clusters.
+# "Schema validation (no cluster)" runs the schema scenarios. "[macos] <scenarios>"
 # and "[windows] <scenarios>" run the scenarios a manifest gives `runner:
 # macos` or `runner: windows`, such as the ingress2gateway install pages, with
-# no cluster. "Report results" merges every job's results into the
+# no cluster. "Aggregate results and report" merges every job's results into the
 # doc-test-results artifact, posts to Slack, and on a PR posts the grey check.
 #
 # On a pull request, red means the author has something to fix, and green means
@@ -87,7 +88,7 @@ jobs:
   # it runs the full suite. Reads the pages as the PR wrote them, before any
   # annotations are attached. Every job below reads its outputs.
   select:
-    name: Select tests
+    name: Discover test cases
     runs-on: ubuntu-latest
     outputs:
       # Linux functional scenarios to run: true or false.
@@ -176,8 +177,10 @@ jobs:
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
-          # Shards by version tree and docs section, as in "latest ·
-          # security 2/4", so a red job says where to look without opening it.
+          # Shards by version tree and docs section. Each shard is named after
+          # its scenarios and their tree, as in "cors::functional
+          # (envoy/latest), ...", cut at 80 characters, the same as the
+          # agentgateway site's doc tests.
           # A section with more than 15 scenarios is split into even parts. A
           # scenario takes about a minute and a half with its own kind cluster,
           # so a shard of 15 takes 20 to 25 minutes. One job for all of them
@@ -187,17 +190,18 @@ jobs:
           # org's limit on jobs that run at once with kgateway's own CI. The
           # small sections finish in a few minutes, so the queue costs little.
           matrix=$(jq -c --argjson size 15 '
+            def shardlabel: [.[] | "\(.test) (\(.file | split("/")[2:4] | join("/")))"] | join(", ")
+              | if length > 80 then .[:77] + "..." else . end;
             [.[] | select(.runner == "linux") | {file, test}]
             | group_by(.file | split("/") | [.[3], (.[4] | sub("\\.md$"; ""))])
-            | [.[] | (.[0].file | split("/") | "\(.[3]) · \(.[4] | sub("\\.md$"; ""))") as $label
-                | length as $n
+            | [.[] | length as $n
                 | (($n + $size - 1) / $size | floor) as $k
                 | (($n + $k - 1) / $k | floor) as $per
                 | . as $group
                 | range($k) as $j
-                | {name: (if $k > 1 then "\($label) \($j + 1)/\($k)" else $label end),
-                   tests: $group[$j * $per:($j + 1) * $per]}
-                | select(.tests | length > 0)]
+                | {tests: $group[$j * $per:($j + 1) * $per]}
+                | select(.tests | length > 0)
+                | .name = (.tests | shardlabel)]
             | length as $total
             | {include: [to_entries[] | {shard: (.key + 1), of: $total, name: .value.name,
                 tests: (.value.tests | tojson)}]}' <<<"$TESTS")
@@ -206,14 +210,14 @@ jobs:
           os_matrix=$(jq -c '. as $all
             | {include: [map(.runner) | unique[] | select(. != "linux") | . as $r
                 | {runner: $r, os: "\($r)-latest",
-                   name: ("[\($r)] " + ([$all[] | select(.runner == $r) | .test | sub("::.*$"; "")] | unique | join(", "))
+                   name: ("[\($r)] " + ([$all[] | select(.runner == $r) | "\(.test) (\(.file | split("/")[2:4] | join("/")))"] | join(", "))
                      | if length > 80 then .[:77] + "..." else . end)}]}' <<<"$TESTS")
           echo "Other runners: $os_matrix"
           echo "os_matrix=$os_matrix" >> "$GITHUB_OUTPUT"
           echo "has_os=$(jq '.include | length > 0' <<<"$os_matrix")" >> "$GITHUB_OUTPUT"
 
-  # The Linux functional scenarios, spread over the shards "Select tests"
-  # chose. Each shard runs its scenarios one after another, one kind cluster
+  # The Linux functional scenarios, spread over the shards "Discover test
+  # cases" chose. Each shard runs its scenarios one after another, one kind cluster
   # each, so the suite's time is about the slowest shard's, not the sum.
   run-test:
     name: ${{ matrix.name }}
@@ -228,7 +232,7 @@ jobs:
       actions: read
     strategy:
       fail-fast: false
-      # See "Select tests": the shards share the org's job limit.
+      # See "Discover test cases": the shards share the org's job limit.
       max-parallel: 30
       matrix: ${{ fromJson(needs.select.outputs.matrix) }}
     steps:
@@ -379,7 +383,7 @@ jobs:
       # reaches failed, and main's nightly run did not already fail there.
       # Anything else (a failure that also happens on main, a docs-tests check
       # that is out of date, a step on a page the PR does not reach) is for the
-      # docs team, which sees it in the nightly run. "Report results" lists
+      # docs team, which sees it in the nightly run. "Aggregate results and report" lists
       # those on the grey "Doc tests: test update required" check.
       - name: Check whether this change caused the failure
         if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.run.outputs.failed == 'true' }}
@@ -407,7 +411,7 @@ jobs:
             exit 1
           fi
 
-      # "Report results" merges every shard's results with the schema and the
+      # "Aggregate results and report" merges every shard's results with the schema and the
       # macOS and Windows jobs' results. overwrite: a re-run of a failed shard
       # replaces the first attempt's results instead of failing on the name.
       - name: Upload test results
@@ -434,7 +438,7 @@ jobs:
   # documents. No cluster, so its own job, which does not wait for the
   # functional scenarios.
   run-schema:
-    name: Run schema checks
+    name: Schema validation (no cluster)
     needs: select
     if: needs.select.outputs.schema != 'false'
     runs-on: ubuntu-latest
@@ -805,7 +809,7 @@ jobs:
   # nothing from the pages, only the docs-tests scripts on the results, so it
   # can have checks: write for the grey check.
   report:
-    name: Report results
+    name: Aggregate results and report
     needs: [select, run-test, run-schema, run-test-os]
     if: ${{ !cancelled() && needs.select.result == 'success' }}
     runs-on: ubuntu-latest

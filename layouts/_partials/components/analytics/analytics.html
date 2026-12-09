@@ -1,0 +1,76 @@
+{{- /*
+  Overrides Hextra's components/analytics/analytics.html (v0.12.3) to add the
+  docs-only Google Tag Manager container (params.gtmContainerID). Everything
+  outside the two "Docs GTM" blocks is Hextra's file unchanged.
+
+  Why here and not in custom/head-end.html: the gtm.allowlist push must run
+  before any Google tag script loads. The Google Analytics tag below
+  (services.googleAnalytics) loads first in <head>, and custom/head-end.html
+  renders after it, which is too late for the allowlist to take effect.
+
+  Gates for the docs container:
+  - Build time: hugo.IsProduction (already wraps this whole file) excludes
+    `hugo server`.
+  - Page: only pages under /docs/. Home, blog, learn, and resources pages don't
+    render it. The 404 page doesn't use this <head> at all, so broken links
+    get neither this container nor the Google Analytics tag.
+  - Run time: only when the page is served from params.gtmHostname. baseURL is
+    "/", so the host has to be a fixed param. Deploy previews and local builds
+    send nothing.
+
+  The gtm.allowlist push limits the container to Google-built tag and variable
+  types, so it can't run custom HTML or custom JavaScript on these pages.
+
+  The Google Analytics tag and the container both read window.dataLayer. That
+  is intentional. Each sends one page view to its own property. The container
+  must not also send to the services.googleAnalytics ID, or that property
+  counts docs page views twice.
+*/ -}}
+{{- if hugo.IsProduction -}}
+
+{{- $docsGTM := and site.Params.gtmContainerID site.Params.gtmHostname (strings.HasPrefix .RelPermalink "/docs/") }}
+{{- if $docsGTM }}
+<!-- Docs GTM: allowlist, before any Google tag loads -->
+<script>
+if (location.hostname === '{{ site.Params.gtmHostname }}') {
+window.dataLayer = window.dataLayer || [];
+window.dataLayer.push({'gtm.allowlist': ['google']});
+}
+</script>
+{{- end }}
+
+<!-- Google Analytics -->
+{{- if .Site.Config.Services.GoogleAnalytics.ID }}
+  <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin />
+  {{ partial "google-analytics.html" . -}}
+{{- end }}
+
+{{- if $docsGTM }}
+<!-- Docs GTM: container loader -->
+<script>
+if (location.hostname === '{{ site.Params.gtmHostname }}') {
+(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','{{ site.Params.gtmContainerID }}');
+}
+</script>
+{{- end }}
+
+<!-- Umami -->
+{{- if .Site.Params.analytics.umami -}}
+  {{ partial "components/analytics/umami.html" . }}
+{{- end }}
+
+<!-- Matomo -->
+{{- if .Site.Params.analytics.matomo -}}
+  {{ partial "components/analytics/matomo.html" . }}
+{{- end }}
+
+<!-- GoatCounter -->
+{{- if .Site.Params.analytics.goatCounter -}}
+  {{ partial "components/analytics/goat-counter.html" . }}
+{{- end -}}
+
+{{- end }}

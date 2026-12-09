@@ -16,13 +16,12 @@ baseURL: "/"
 # that the label was global and therefore wrong on a versioned site; that is no
 # longer true.
 enableRobotsTXT: true
-# Derive each page's .Lastmod from its last git commit — no manually maintained
-# front-matter dates. Feeds the sitemap <lastmod> for SEO. Listing "lastmod"
-# before ":git" keeps an explicit front-matter date ahead of the commit date
-# where a page sets one.
-enableGitInfo: true
+# Page dates come from front matter only, not git. Git dates miss edits to
+# reused snippets, and search engines distrust a site whose <lastmod> dates
+# disagree with its content. A page with no front-matter date gets no
+# <lastmod>, og:modified_time or JSON-LD dateModified.
 frontmatter:
-  lastmod: ["lastmod", ":git", "date", "publishDate"]
+  lastmod: ["lastmod", "date", "publishDate"]
 canonifyURLs: true
 title: "kgateway"
 
@@ -33,7 +32,9 @@ services:
 outputs:
   home: [HTML, RSS, llms]
   page: [HTML, markdown]
-  section: [HTML, RSS, markdown, llms]
+  section: [HTML, markdown, llms]
+  taxonomy: [HTML]
+  term: [HTML]
 
 defaultContentLanguage: en
 
@@ -98,6 +99,11 @@ menu:
         icon: github
 
 params:
+  # Google Tag Manager for the docs pages only (/docs/).
+  # Loaded from layouts/_partials/components/analytics/analytics.html.
+  gtmContainerID: GTM-52V76X4K
+  gtmHostname: kgateway.dev
+
   description: Kgateway is a feature-rich, fast, and flexible API gateway that is built on top of Envoy proxy and the Kubernetes Gateway API. It excels in function-level routing, supports legacy apps, microservices and serverless, offers robust discovery capabilities, integrates seamlessly with open-source projects, and is designed to support hybrid applications with various technologies, architectures, protocols, and clouds.
 
   # Default social-share image for OpenGraph / Twitter cards (og:image),
@@ -165,7 +171,7 @@ params:
     width: wide
 
   theme:
-    default: light
+    default: system
     displayToggle: true
 
   footer:
@@ -174,8 +180,7 @@ params:
     displayPoweredBy: false
     width: normal
 
-  # Suppress the visible "Last updated on <date>" footer. Page .Lastmod still
-  # feeds the sitemap <lastmod> (SEO); we just don't show the date in the footer.
+  # Suppress the visible "Last updated on <date>" footer.
   displayUpdatedDate: false
   dateFormat: "January 2, 2006"
 
@@ -201,6 +206,14 @@ params:
 
   llms:
     docsIntro: kgateway is a Kubernetes-native Gateway API implementation built on Envoy with AI gateway capabilities.
+    # Printed in the root /llms.txt only, after the index sentence and before
+    # the version links. Needs docs-theme-extras v0.5.2 or later.
+    rootNote: >-
+      AI coding assistants can install the `kgateway-oss-kubernetes` skill for
+      kgateway with Envoy on Kubernetes, with
+      `npx skills add https://github.com/solo-io/doc-examples --skill kgateway-oss-kubernetes`.
+      For Solo Enterprise for kgateway, use the `kgateway-enterprise-kubernetes` skill instead.
+      [Install guide](https://kgateway.dev/docs/envoy/latest/ai-assistant/).
 
   blog:
     list:

@@ -10,8 +10,9 @@
 # repository's own GITHUB_TOKEN. Nothing outside this repository can write to
 # it, and maintainers here can turn it off by deleting this file.
 #
-# WHAT IT DOES. Once a day it lists branches named pr-tracker-draft-* on the
-# fork, skips any that already have a pull request, applies the branch's
+# WHAT IT DOES. Once a day it lists the branches on the fork whose tip commit
+# the drafting side signed, whatever they are named. It skips any that
+# already have a pull request, applies the branch's
 # documentation changes onto a branch here, and opens the pull request. Title
 # and body come from the message of the branch's tip commit, an empty commit the
 # drafting run signs. It changes no file, so nothing of it appears in the diff
@@ -53,7 +54,6 @@ env:
   # The fork the drafting pipeline pushes to. It is public, so every read of it
   # below is unauthenticated.
   FORK_REPO: solo-io/kgateway.dev-docs-draft
-  BRANCH_PREFIX: pr-tracker-draft
   # The ONLY paths a draft may touch. Anything else in the branch is a reason to
   # skip the branch entirely rather than to copy part of it.
   ALLOWED_PATHS: 'content/docs assets'
@@ -66,12 +66,14 @@ env:
   # misconfigured. Rotate it here and in the drafting side's secret together.
   # Fingerprint SHA256:I7Bl2OInlVOMiHf4r2/vLs5Qf1O26Lny5sTUEfi/FqQ, created 2026-09-23.
   DRAFTS_SIGNING_KEY: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMyHmGhaENLYud+MXpz72Y+swQQdgGEnRdFUrsr8F39P pr-tracker-drafts'
-  # A cap on pull requests opened per run, so a flood of branches on the fork
-  # cannot run up this repository's Actions minutes. The rest wait for the next
-  # run. Applied to the branches that still NEED a pull request, never to the
-  # full list: nothing deletes branches from the fork, so merged drafts pile up,
-  # and a cap on the full list gave every slot to them and none to new drafts.
-  MAX_BRANCHES: 20
+  # The most pull requests one run can open. GitHub allows 256 jobs in one
+  # matrix, and a longer list fails the whole run, so nothing opens at all. The
+  # number is that ceiling and not a throttle: every draft that needs a pull
+  # request gets one in the same run. Any left over wait for the next run.
+  # Applied to the branches that still NEED a pull request, never to the full
+  # list: nothing deletes branches from the fork, so merged drafts pile up, and a
+  # cap on the full list gave every slot to them and none to new drafts.
+  MAX_BRANCHES: 256
 
 jobs:
   find:
@@ -98,9 +100,42 @@ jobs:
           else
             # A read of a public repository. `gh` wants a token present; this
             # one carries no access to the fork and needs none.
-            candidates=$(gh api --paginate "repos/${FORK_REPO}/branches" \
-              --jq ".[].name | select(startswith(\"${BRANCH_PREFIX}\"))")
+            candidates=$(gh api --paginate "repos/${FORK_REPO}/branches" --jq ".[].name")
           fi
+
+          # THE SIGNATURE PICKS THE BRANCHES, NOT THE NAME. Any pipeline on the
+          # drafting side can deliver a branch under a name of its own, so no
+          # name prefix is required. The fork also carries branches that are
+          # not drafts, such as its copy of this repository's default branch.
+          # Those are not signed by the drafting side's key and are skipped
+          # here quietly, before anything looks for their pull request. The
+          # open job checks the signature again and trusts nothing from here.
+          # LOOKED UP, NOT READ FROM THE EVENT. A `schedule` event carries no
+          # repository payload, so `github.event.repository.default_branch` is
+          # empty on the daily run, the one that matters.
+          DEFAULT_BRANCH=$(gh api "repos/${GITHUB_REPOSITORY}" --jq .default_branch)
+          if [ -z "${DEFAULT_BRANCH}" ]; then
+            echo "::error::could not look up the default branch of ${GITHUB_REPOSITORY}."
+            exit 1
+          fi
+
+          if [ -z "${DRAFTS_SIGNING_KEY}" ]; then
+            echo "::error::DRAFTS_SIGNING_KEY is not set, so no draft branch can be told from any other branch."
+            exit 1
+          fi
+          want=$(printf '%s\n' "${DRAFTS_SIGNING_KEY}" | ssh-keygen -lf - 2>/dev/null | awk '{print $2}' || true)
+          if [ -z "${want}" ]; then
+            echo "::error::DRAFTS_SIGNING_KEY is not a public key ssh-keygen can read."
+            exit 1
+          fi
+          signers="${RUNNER_TEMP}/allowed_signers"
+          printf 'action@github.com namespaces="git" %s\n' "${DRAFTS_SIGNING_KEY}" > "${signers}"
+          # Every branch tip in one fetch, commits only: a signature is checked
+          # against the commit object, so no tree or file is downloaded.
+          v="$(mktemp -d)"
+          git -C "$v" init -q
+          git -C "$v" fetch -q --depth 1 --filter=tree:0 "https://github.com/${FORK_REPO}.git" \
+            '+refs/heads/*:refs/remotes/drafts/*'
 
           # BRANCH NAMES ARE INPUT FROM ANOTHER ORGANIZATION, and git allows `"`,
           # `$` and backticks in a ref name. So every name is held to the shape
@@ -108,13 +143,56 @@ jobs:
           # is never echoed (a crafted one could carry a workflow command), and
           # the JSON below is built by jq rather than by pasting names into it.
           valid=()
+          odd=0
+          unsigned=0
+          unsigned_drafts=0
+          recent=$(( $(date +%s) - 30 * 86400 ))
           for branch in ${candidates}; do
-            if [[ "${branch}" =~ ^${BRANCH_PREFIX}-[A-Za-z0-9._-]+$ ]]; then
+            # No leading `-`, so a name can never be read as an option.
+            if ! [[ "${branch}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
+              odd=$((odd + 1))
+              continue
+            fi
+            # NEVER THE DEFAULT BRANCH. A draft is opened against it, so a
+            # branch of that name cannot be a draft whoever signed it.
+            if [ "${branch}" = "${DEFAULT_BRANCH}" ]; then
+              unsigned=$((unsigned + 1))
+              continue
+            fi
+            # SSH ONLY, AND THIS KEY ONLY, as in the open job's guard.
+            got=$(git -C "$v" -c gpg.format=ssh -c "gpg.ssh.allowedSignersFile=${signers}" \
+                  -c gpg.openpgp.program=false -c gpg.x509.program=false \
+                  log -1 --format='%G?|%GF' "refs/remotes/drafts/${branch}" 2>/dev/null || true)
+            if [ "${got}" = "G|${want}" ]; then
               valid+=("${branch}")
             else
-              echo "::warning::skipped a branch whose name is not a draft branch name"
+              unsigned=$((unsigned + 1))
+              # A DRAFT THAT FAILS ITS SIGNATURE IS NOT SKIPPED QUIETLY. The
+              # metadata marker says the branch is a draft, so the likely cause
+              # is a key rotated on the drafting side but not here. The fork's
+              # copy of the default branch and its other non-draft branches
+              # carry no marker, so they never warn. ONLY RECENT TIPS WARN:
+              # merged drafts stay on the fork, and after a correct rotation
+              # every old one fails the new key. The name already passed the
+              # check above, so echoing it is safe.
+              msg=$(git -C "$v" log -1 --format='%ct%n%B' "refs/remotes/drafts/${branch}" 2>/dev/null || true)
+              when=$(head -n 1 <<< "${msg}")
+              if [[ "${when}" =~ ^[0-9]+$ ]] && [ "${when}" -gt "${recent}" ] \
+                && grep -qxF -- "-----BEGIN ${METADATA_MARKER}-----" <<< "${msg}"; then
+                unsigned_drafts=$((unsigned_drafts + 1))
+                echo "::warning::${branch} carries draft metadata, but its tip is not signed by DRAFTS_SIGNING_KEY. If the drafting side rotated its key, update DRAFTS_SIGNING_KEY in this workflow."
+              fi
             fi
           done
+          # Counts only. A rejected name is never echoed, and a branch that is
+          # not a draft is no cause for a warning on every daily run.
+          counts="${#valid[@]} signed draft branch(es); ${unsigned} branch(es) skipped as not signed by the drafting side, ${unsigned_drafts} of them recent drafts; ${odd} skipped for an unusable name."
+          echo "${counts}"
+          # A BRANCH SOMEBODY ASKED FOR BY NAME IS NOT SKIPPED QUIETLY.
+          if [ -n "${ONLY}" ] && [ "${#valid[@]}" -eq 0 ]; then
+            echo "::error::the branch named in the run is not on the fork, or its tip is not signed by the drafting side's key."
+            exit 1
+          fi
           # THREE OUTCOMES. No pull request: open one. An OPEN one: keep its
           # description in sync, because the drafting side can rewrite the body
           # on a re-run, but only when this workflow opened it. MERGED or
@@ -182,6 +260,12 @@ jobs:
           printf 'branches=%s\n' "$(printf '%s\n' "${needed[@]+"${needed[@]}"}" | jq -R . | jq -sc 'map(select(. != ""))')" >> "$GITHUB_OUTPUT"
           printf 'refresh=%s\n' "$(printf '%s\n' "${refresh[@]+"${refresh[@]}"}" | jq -sc 'map(select(. != null))')" >> "$GITHUB_OUTPUT"
           {
+            echo "${counts}"
+            if [ "${unsigned_drafts}" -gt 0 ]; then
+              echo ""
+              echo "**${unsigned_drafts} recent draft branch(es) failed the signature check.** See the warnings in the log. A key rotated on the drafting side but not here is the likely cause."
+              echo ""
+            fi
             echo "${#needed[@]} branch(es) need a pull request."
             echo "${#refresh[@]} open pull request(s) will have their description refreshed."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -319,6 +403,54 @@ jobs:
           esac
           cp "${RUNNER_TEMP}/meta-check.json" /tmp/meta.json
 
+          # LABELS THE DRAFT ASKS FOR. The drafting side says where a draft comes
+          # from with labels (its source, and whether it is new content or a
+          # correction). It cannot label a pull request in this repository, so
+          # the signed metadata lists them. Only the names below are accepted,
+          # and only a label this repository already has is added, because
+          # adding a missing one would create it. A label that is missing is
+          # named at the end of the description instead.
+          #
+          # A LOOKUP THAT FAILS IS NOT AN EMPTY LIST. Read as one, it made the
+          # description say that this repository has none of the labels. When the
+          # lookup fails nothing is added and nothing is called missing, so the
+          # note that the draft wrote stays as it is.
+          label_lookup=ok
+          if ! have=$(gh label list --repo "${GITHUB_REPOSITORY}" --limit 300 --json name --jq '.[].name'); then
+            label_lookup=failed
+            have=""
+            echo "::warning::could not list the labels of ${GITHUB_REPOSITORY}; the description keeps its note about labels."
+          fi
+          : > /tmp/labels-failed.txt
+          HAVE="${have}" LABEL_LOOKUP="${label_lookup}" python3 - <<'PY'
+          import json, os
+          ALLOWED = ("pr-tracker", "feedback", "test", "enhancement", "bug")
+          try:
+              wanted = json.load(open("/tmp/meta.json")).get("labels")
+          except Exception:
+              wanted = None
+          wanted = [name for name in ALLOWED if isinstance(wanted, list) and name in wanted]
+          if os.environ.get("LABEL_LOOKUP") != "ok":
+              wanted = []
+          have = set(os.environ.get("HAVE", "").splitlines())
+          open("/tmp/labels-add.txt", "w").write(",".join(n for n in wanted if n in have))
+          open("/tmp/labels-missing.txt", "w").write(",".join(n for n in wanted if n not in have))
+          PY
+
+          # LABELS FIRST, THEN THE DESCRIPTION. The description drops its note
+          # about a label once the label is on the pull request, so the add has
+          # to be known to have worked before the description is built. On every
+          # run, so a pull request that opened before a label existed gets it.
+          # Adding a label that is already there posts no event. A failed add
+          # does not stop the refresh: the note keeps naming those labels.
+          add=$(cat /tmp/labels-add.txt)
+          if [ -n "${add}" ]; then
+            if ! gh pr edit "${URL}" --add-label "${add}" > /dev/null; then
+              echo "::warning::could not add the labels ${add} to ${URL}; the description keeps naming them."
+              cp /tmp/labels-add.txt /tmp/labels-failed.txt
+            fi
+          fi
+
           python3 - <<'PY' > /tmp/body.md
           import json, os, re, secrets
           # THE TEXT IS INPUT FROM ANOTHER ORGANIZATION TOO. A closing keyword
@@ -333,10 +465,37 @@ jobs:
           )
           def clean_body(text):
               return CLOSING.sub(lambda m: "Refs" + m.group(2), text)[:60000]
+          # The draft's body names its labels, for a receiver that cannot add
+          # them. This one can, so the note stays only for the labels this
+          # repository does not have and the labels it could not add.
+          NOTE = "<!-- automation-labels -->"
+          def label_note(body):
+              def names(path):
+                  return [n for n in open(path).read().split(",") if n.strip()]
+              def quoted(labels):
+                  return ", ".join(f"`{n.strip()}`" for n in labels)
+              failed = names("/tmp/labels-failed.txt")
+              add = [n for n in names("/tmp/labels-add.txt") if n not in failed]
+              missing = names("/tmp/labels-missing.txt")
+              if not add and not missing and not failed:
+                  return body
+              i = body.find(NOTE)
+              if i >= 0:
+                  rest = body[i:].split("\n", 2)
+                  tail = rest[2].strip() if len(rest) > 2 else ""
+                  body = body[:i].rstrip() + ("\n\n" + tail if tail else "")
+              if missing or failed:
+                  note = f"**Labels to add by hand:** {quoted(missing + failed)}."
+                  if missing:
+                      note += f" This repository does not have {quoted(missing)}."
+                  if failed:
+                      note += f" The workflow could not add {quoted(failed)}."
+                  body += f"\n\n{NOTE}\n{note}"
+              return body
           meta = json.load(open("/tmp/meta.json"))
           branch = os.environ["BRANCH"]
           fork = os.environ["FORK_REPO"]
-          body = clean_body(str(meta.get("body") or "Drafted by the PR tracker."))
+          body = label_note(clean_body(str(meta.get("body") or "Drafted by the PR tracker.")))
           body += f"\n\nDraft branch: [`{branch}`](https://github.com/{fork}/tree/{branch})"
           print(body)
           PY
@@ -513,6 +672,39 @@ jobs:
             echo "::warning::the tip of ${BRANCH} carries no draft metadata; using a fallback title."
             printf '{}' > /tmp/meta.json
           fi
+          # LABELS THE DRAFT ASKS FOR. The drafting side says where a draft comes
+          # from with labels (its source, and whether it is new content or a
+          # correction). It cannot label a pull request in this repository, so
+          # the signed metadata lists them. Only the names below are accepted,
+          # and only a label this repository already has is added, because
+          # adding a missing one would create it. A label that is missing is
+          # named at the end of the description instead.
+          #
+          # A LOOKUP THAT FAILS IS NOT AN EMPTY LIST. Read as one, it made the
+          # description say that this repository has none of the labels. When the
+          # lookup fails nothing is added and nothing is called missing, so the
+          # note that the draft wrote stays as it is.
+          label_lookup=ok
+          if ! have=$(gh label list --repo "${GITHUB_REPOSITORY}" --limit 300 --json name --jq '.[].name'); then
+            label_lookup=failed
+            have=""
+            echo "::warning::could not list the labels of ${GITHUB_REPOSITORY}; the description keeps its note about labels."
+          fi
+          : > /tmp/labels-failed.txt
+          HAVE="${have}" LABEL_LOOKUP="${label_lookup}" python3 - <<'PY'
+          import json, os
+          ALLOWED = ("pr-tracker", "feedback", "test", "enhancement", "bug")
+          try:
+              wanted = json.load(open("/tmp/meta.json")).get("labels")
+          except Exception:
+              wanted = None
+          wanted = [name for name in ALLOWED if isinstance(wanted, list) and name in wanted]
+          if os.environ.get("LABEL_LOOKUP") != "ok":
+              wanted = []
+          have = set(os.environ.get("HAVE", "").splitlines())
+          open("/tmp/labels-add.txt", "w").write(",".join(n for n in wanted if n in have))
+          open("/tmp/labels-missing.txt", "w").write(",".join(n for n in wanted if n not in have))
+          PY
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
           import json, os, re, secrets, subprocess
           # THE TEXT IS INPUT FROM ANOTHER ORGANIZATION TOO. A closing keyword
@@ -623,11 +815,38 @@ jobs:
                   lines.append(f"| … and {len(rows) - 50} more | | |")
               lines += [REF_END, ""]
               return "\n".join(lines)
+          # The draft's body names its labels, for a receiver that cannot add
+          # them. This one can, so the note stays only for the labels this
+          # repository does not have and the labels it could not add.
+          NOTE = "<!-- automation-labels -->"
+          def label_note(body):
+              def names(path):
+                  return [n for n in open(path).read().split(",") if n.strip()]
+              def quoted(labels):
+                  return ", ".join(f"`{n.strip()}`" for n in labels)
+              failed = names("/tmp/labels-failed.txt")
+              add = [n for n in names("/tmp/labels-add.txt") if n not in failed]
+              missing = names("/tmp/labels-missing.txt")
+              if not add and not missing and not failed:
+                  return body
+              i = body.find(NOTE)
+              if i >= 0:
+                  rest = body[i:].split("\n", 2)
+                  tail = rest[2].strip() if len(rest) > 2 else ""
+                  body = body[:i].rstrip() + ("\n\n" + tail if tail else "")
+              if missing or failed:
+                  note = f"**Labels to add by hand:** {quoted(missing + failed)}."
+                  if missing:
+                      note += f" This repository does not have {quoted(missing)}."
+                  if failed:
+                      note += f" The workflow could not add {quoted(failed)}."
+                  body += f"\n\n{NOTE}\n{note}"
+              return body
           meta = json.load(open("/tmp/meta.json"))
           branch = os.environ["BRANCH"]
           fork = os.environ["FORK_REPO"]
           title = " ".join(str(meta.get("title") or f"[Automated] Draft docs ({branch})").split())[:200]
-          body = clean_body(str(meta.get("body") or "Drafted by the PR tracker."))
+          body = label_note(clean_body(str(meta.get("body") or "Drafted by the PR tracker.")))
           # Only refs in the shape the drafting side writes; anything else is dropped.
           code_prs = [r for r in (meta.get("code_prs") or [])
                       if isinstance(r, str) and re.fullmatch(r"[\w.-]+/[\w.-]+#\d+", r)]
@@ -658,6 +877,8 @@ jobs:
           # with a random delimiter: a fixed one inside the body would end the
           # value early and let the rest of the body set other outputs.
           delim = f"EOF_{secrets.token_hex(16)}"
+          # Names from the fixed list above, so one line is safe as an output.
+          print("labels=" + open("/tmp/labels-add.txt").read().strip())
           print(f"title<<{delim}\n{title}\n{delim}")
           print(f"body<<{delim}\n{body}\n{delim}")
           PY
@@ -734,6 +955,9 @@ jobs:
           add-paths: ${{ steps.apply.outputs.paths }}
           title: ${{ steps.meta.outputs.title }}
           body: ${{ steps.meta.outputs.body }}
+          # Only labels this repository already has; see "Read the title and
+          # body the drafting run wrote".
+          labels: ${{ steps.meta.outputs.labels }}
           commit-message: ${{ steps.meta.outputs.title }}
           committer: GitHub Action <action@github.com>
           author: GitHub Action <action@github.com>
