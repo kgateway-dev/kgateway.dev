@@ -142,3 +142,28 @@ def test_nginx_sends_relative_redirects():
     dockerfile = (REPO_ROOT / "offline" / "Dockerfile").read_text(encoding="utf-8")
     assert "absolute_redirect off;" in dockerfile
     assert "error_page   404 /404.html;" in dockerfile
+
+
+def test_dockerfile_has_no_syntax_directive():
+    """A `# syntax=` line makes BuildKit pull docker/dockerfile from Docker
+    Hub, which fails on the air-gapped networks this image is for."""
+    dockerfile = (REPO_ROOT / "offline" / "Dockerfile").read_text(encoding="utf-8")
+    assert not any(
+        line.lower().replace(" ", "").startswith("#syntax=")
+        for line in dockerfile.splitlines()
+    )
+
+
+def test_dockerignore_keeps_non_site_files_out_of_web_root():
+    ignored = {
+        line.strip()
+        for line in (REPO_ROOT / "offline" / ".dockerignore").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    }
+    assert {"Dockerfile", ".dockerignore", "_worker.js", "_redirects"} <= ignored
+
+
+def test_makefile_ships_dockerignore_with_the_build_context():
+    makefile = (REPO_ROOT / "Makefile").read_text(encoding="utf-8")
+    assert "cp offline/Dockerfile offline/.dockerignore $(OFFLINE_DIR)/" in makefile
+    assert "cp offline/.dockerignore $(OFFLINE_DIR)/" in makefile.split("offline-image: build-offline", 1)[1]

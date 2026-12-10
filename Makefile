@@ -47,14 +47,16 @@ build-offline: check-node-deps
 
 .PHONY: offline-tarball
 offline-tarball: build-offline
-	cp offline/Dockerfile $(OFFLINE_DIR)/Dockerfile
+	cp offline/Dockerfile offline/.dockerignore $(OFFLINE_DIR)/
 	tar -czf kgateway-docs-offline.tar.gz -C $(OFFLINE_DIR) .
 	@ls -lh kgateway-docs-offline.tar.gz
 
 # The image is built FROM the built site, never from source: the Dockerfile
-# copies public-offline/ into nginx and does nothing else.
+# copies public-offline/ into nginx and does nothing else. Docker reads
+# .dockerignore from the root of the build context, so it is copied there.
 .PHONY: offline-image
 offline-image: build-offline
+	cp offline/.dockerignore $(OFFLINE_DIR)/
 	docker build -f offline/Dockerfile -t $(OFFLINE_IMAGE) $(OFFLINE_DIR)
 
 # Production build with the doc-test "Verified" badge, for Cloudflare Pages.

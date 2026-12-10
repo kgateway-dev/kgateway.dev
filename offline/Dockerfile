@@ -1,5 +1,3 @@
-# syntax=docker/dockerfile:1
-#
 # Serves an already-built offline copy of the kgateway docs (see
 # `make build-offline` and hugo-offline.yaml). This file builds nothing: the
 # build context IS the built site, so the image needs no Hugo, Node, or network
@@ -13,6 +11,14 @@
 #
 # nginx-unprivileged runs as a non-root user and listens on 8080, so the image
 # also runs under a restricted Kubernetes pod security context.
+#
+# No `# syntax=` line on purpose: that directive makes BuildKit pull the
+# docker/dockerfile frontend image from Docker Hub, which fails on an
+# air-gapped network. The built-in frontend in Docker 23 and later already
+# handles the `COPY <<'EOF'` heredoc below.
+#
+# The .dockerignore next to this file keeps the Dockerfile and the Cloudflare
+# Pages files (_worker.js, _redirects) out of the web root.
 FROM nginxinc/nginx-unprivileged:1.29-alpine
 
 # The default server block already serves index.html for folder URLs, which is

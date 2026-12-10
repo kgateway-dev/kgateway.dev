@@ -59,7 +59,7 @@ Pick one of the following ways to serve the offline copy in the air-gapped netwo
   docker build -t kgateway-docs kgateway-docs
   docker run --rm -p 8080:8080 kgateway-docs
   ```
-  Open http://localhost:8080/. The image runs nginx as a non-root user on port 8080. The image build needs the `nginxinc/nginx-unprivileged:1.29-alpine` base image, so mirror that image into your registry first.
+  Open http://localhost:8080/. The image runs nginx as a non-root user on port 8080. The image build needs Docker 23 or later and the `nginxinc/nginx-unprivileged:1.29-alpine` base image, so mirror that image into your registry first.
 * **Your own web server**: Unpack the tarball into the web root of any static web server, such as nginx, Apache HTTP Server, or Caddy. The server must serve `index.html` for folder URLs, which most servers do by default.
 * **One person, no server setup**: Unpack the tarball, then run `python3 -m http.server 8080` in that folder.
 
