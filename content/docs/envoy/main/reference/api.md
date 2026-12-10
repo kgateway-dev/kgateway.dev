@@ -1234,7 +1234,6 @@ ExtAuthBufferSettings configures how the request body should be buffered.
 
 
 _Appears in:_
-- [ExtAuthPolicy](#extauthpolicy)
 - [ExtAuthProvider](#extauthprovider)
 
 | Field | Description | Default | Validation |
@@ -1262,7 +1261,7 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `extensionRef` _[NamespacedObjectReference](#namespacedobjectreference)_ | ExtensionRef references the GatewayExtension that should be used for auth. |  |  |
-| `withRequestBody` _[ExtAuthBufferSettings](#extauthbuffersettings)_ | WithRequestBody allows the request body to be buffered and sent to the auth service.<br />Warning buffering has implications for streaming and therefore performance. |  |  |
+| `withRequestBody` _[ExtAuthRouteBufferSettings](#extauthroutebuffersettings)_ | WithRequestBody overrides how the request body is buffered and sent to the<br />auth service referenced by extensionRef, on the routes this policy applies to.<br />Set maxRequestBytes to buffer the body, or disable to turn off buffering that<br />the GatewayExtension enables.<br />Warning buffering has implications for streaming and therefore performance. |  |  |
 | `contextExtensions` _object (keys:string, values:string)_ | Additional context for the auth service. |  |  |
 | `disable` _[PolicyDisable](#policydisable)_ | Disable all external auth filters.<br />Can be used to disable external auth policies applied at a higher level in the config hierarchy. |  |  |
 
@@ -1288,6 +1287,29 @@ _Appears in:_
 | `withRequestBody` _[ExtAuthBufferSettings](#extauthbuffersettings)_ | WithRequestBody allows the request body to be buffered and sent to the auth service.<br />Warning: buffering has implications for streaming and therefore performance. |  |  |
 | `statusOnError` _integer_ | StatusOnError sets the HTTP status response code that is returned to the client when the<br />auth server returns an error or cannot be reached. Must be one of the status codes<br />that Envoy defines (envoy.type.v3.StatusCode): 100, 200-208, 226, 300-305, 307, 308,<br />400-417, 421-424, 426, 428, 429, 431, 500-508, 510 or 511.<br />The default matches the deny response code of 403 Forbidden. | 403 | Enum: [100 200 201 202 203 204 205 206 207 208 226 300 301 302 303 304 305 307 308 400 401 402 403 404 405 406 407 408 409 410 411 412 413 414 415 416 417 421 422 423 424 426 428 429 431 500 501 502 503 504 505 506 507 508 510 511] <br /> |
 | `statPrefix` _string_ | StatPrefix is an optional prefix to include when emitting stats from the extauthz filter,<br />enabling different instances of the filter to have unique stats. |  | MinLength: 1 <br /> |
+
+
+#### ExtAuthRouteBufferSettings
+
+
+
+ExtAuthRouteBufferSettings configures request body buffering for one ext auth
+provider on the routes a TrafficPolicy applies to. Exactly one of maxRequestBytes
+or disable must be set.
+
+
+It has no packAsBytes: Envoy reads that setting only from the GatewayExtension.
+
+
+
+_Appears in:_
+- [ExtAuthPolicy](#extauthpolicy)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `maxRequestBytes` _integer_ | MaxRequestBytes sets the maximum size of a message body to buffer.<br />Requests exceeding this size will receive HTTP 413 and not be sent to the auth service. |  | Minimum: 1 <br /> |
+| `allowPartialMessage` _boolean_ | AllowPartialMessage determines if partial messages should be allowed.<br />When true, requests will be sent to the auth service even if they exceed maxRequestBytes.<br />The default behavior is false. |  |  |
+| `disable` _[PolicyDisable](#policydisable)_ | Disable turns off request body buffering that the GatewayExtension enables.<br />The auth check then runs on headers alone: the request body is not sent to<br />the auth service, and the GatewayExtension's maxRequestBytes limit does not<br />apply. Use it for routes that carry large or streaming bodies.<br /><br />Unlike extAuth.disable, this follows normal policy priority: a policy that<br />wins the merge for this provider replaces it, together with its<br />contextExtensions. |  |  |
 
 
 #### ExtGrpcService
@@ -4132,7 +4154,7 @@ _Appears in:_
 
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
-| `secretRef` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#localobjectreference-v1-core)_ | Reference to a Secret in the same namespace as the policy. The following data keys are read:<br />  - tls.crt: the client certificate chain, used for mTLS.<br />  - tls.key: the client private key, used for mTLS.<br />  - ca.crt: the root CA used to validate the backend's certificate. If omitted, the<br />    backend's certificate is not verified, and verifySubjectAltNames cannot be used.<br />tls.crt and tls.key must be set together or both omitted. Other keys are ignored. |  |  |
+| `secretRef` _[SecretObjectReference](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#secretobjectreference)_ | Reference to a Secret. If namespace is omitted, the Secret is looked up in the<br />namespace of the policy. A Secret in another namespace requires a ReferenceGrant in<br />that namespace that allows references from this BackendConfigPolicy's namespace.<br />The following data keys are read:<br />  - tls.crt: the client certificate chain, used for mTLS.<br />  - tls.key: the client private key, used for mTLS.<br />  - ca.crt: the root CA used to validate the backend's certificate. If omitted, the<br />    backend's certificate is not verified, and verifySubjectAltNames cannot be used.<br />tls.crt and tls.key must be set together or both omitted. Other keys are ignored. |  |  |
 | `files` _[TLSFiles](#tlsfiles)_ | File paths to certificates local to the proxy. |  |  |
 | `wellKnownCACertificates` _[WellKnownCACertificatesType](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#wellknowncacertificatestype)_ | WellKnownCACertificates specifies whether to use a well-known set of CA<br />certificates for validating the backend's certificate chain. Currently,<br />only the system certificate pool is supported via SDS.<br />When sni is set and verifySubjectAltNames is empty, the certificate must also<br />be valid for the sni.<br />WARNING: If neither sni nor verifySubjectAltNames is set, only the certificate<br />chain is checked, so any certificate issued by a publicly trusted CA is accepted,<br />whatever name it was issued for. Dynamic forward proxy backends are the exception:<br />they always check the certificate against the request's host. |  |  |
 | `insecureSkipVerify` _boolean_ | InsecureSkipVerify originates TLS but skips verification of the backend's certificate.<br />It can only be set to true; leave it unset to verify the backend's certificate.<br />WARNING: This is an insecure option that should only be used if the risks are understood. |  |  |
