@@ -39,11 +39,15 @@ build: check-node-deps
 #   docker run --rm -p 8080:8080 kgateway-docs:offline
 OFFLINE_DIR := public-offline
 OFFLINE_IMAGE ?= kgateway-docs:offline
+# The Hugo binary for the offline targets. hugo160 locally, as the other build
+# targets here use; the docs release workflow that publishes the tarball runs
+# on a runner where the binary is plain `hugo`, and passes OFFLINE_HUGO=hugo.
+OFFLINE_HUGO ?= hugo160
 .PHONY: build-offline
 build-offline: check-node-deps
 	rm -rf $(OFFLINE_DIR)
 	@$(if $(VERSION),python3 scripts/local-version-config.py --version $(VERSION) --only-listed,:)
-	hugo160 --gc --minify --config hugo.yaml$(if $(VERSION),$(COMMA)hugo-local-version.yaml),hugo-offline.yaml --destination $(OFFLINE_DIR)
+	$(OFFLINE_HUGO) --gc --minify --config hugo.yaml$(if $(VERSION),$(COMMA)hugo-local-version.yaml),hugo-offline.yaml --destination $(OFFLINE_DIR)
 
 .PHONY: offline-tarball
 offline-tarball: build-offline
