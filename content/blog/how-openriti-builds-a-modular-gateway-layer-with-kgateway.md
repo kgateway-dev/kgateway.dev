@@ -1,25 +1,25 @@
 ---
-title: "How OpenChoreo builds a modular gateway layer with kgateway"
+title: "How OpenRiti builds a modular gateway layer with kgateway"
 toc: false
 publishDate: 2026-09-12T00:00:00-00:00
 author: Lahiru De Silva
 excludeSearch: true
 ---
 
-## OpenChoreo, and the problem it solves
+## OpenRiti, and the problem it solves
 
 Kubernetes is an infrastructure API, deliberately designed to be highly flexible for the people operating infrastructure. That same flexibility is exactly what makes it too complex for developers who just want to deploy an application. Kubernetes has no built-in concept of an application, an environment, a promotion, or an owner. What is missing is a platform abstraction layer that builds these higher-level concepts on top of Kubernetes. Without it, someone has to build that layer, and most organizations end up building it by accident. For example, a Helm chart per team, a CI template that gets copied and mutated, an ingress convention that lives in one engineer's head.
 
-[OpenChoreo](https://openchoreo.dev/) takes a different approach and turns that layer into a product instead of an ongoing integration project. It's a modular, open source, ready-to-use internal developer platform for Kubernetes, and a CNCF Sandbox project. It defines high-level platform and developer abstractions to hide the infrastructure complexity from the developer, orchestrating Kubernetes and other CNCF and open-source projects underneath. Together, these bring development and architecture guardrails, a Backstage-powered developer portal, application CI/CD, GitOps, and observability into a single, cohesive platform.
+[OpenRiti](https://openriti.dev/) (formerly OpenChoreo) takes a different approach and turns that layer into a product instead of an ongoing integration project. It's a modular, open source, ready-to-use internal developer platform for Kubernetes, and a CNCF Sandbox project. It defines high-level platform and developer abstractions to hide the infrastructure complexity from the developer, orchestrating Kubernetes and other CNCF and open-source projects underneath. Together, these bring development and architecture guardrails, a Backstage-powered developer portal, application CI/CD, GitOps, and observability into a single, cohesive platform.
 
-## OpenChoreo’s multi-plane architecture and the gateway layer
+## OpenRiti’s multi-plane architecture and the gateway layer
 
-OpenChoreo is divided into four **planes** to separate concerns and provide architectural flexibility. This separation allows the planes to scale and be isolated independently, while also allowing workload execution to be distributed across different Kubernetes clusters or even different clouds, with centralized control maintained through the control plane. The **control plane** reconciles desired state, one or more **data planes** run workloads, an optional **workflow plane** handles builds, and an optional **observability plane** collects logs, metrics, and traces. Each plane can be its own Kubernetes cluster, or several of them can share one, and the control plane never has direct Kubernetes API access to any of them. Connectivity between the control plane and the other planes instead runs through a hub-and-spoke architecture, covered later in this article.
+OpenRiti is divided into four **planes** to separate concerns and provide architectural flexibility. This separation allows the planes to scale and be isolated independently, while also allowing workload execution to be distributed across different Kubernetes clusters or even different clouds, with centralized control maintained through the control plane. The **control plane** reconciles desired state, one or more **data planes** run workloads, an optional **workflow plane** handles builds, and an optional **observability plane** collects logs, metrics, and traces. Each plane can be its own Kubernetes cluster, or several of them can share one, and the control plane never has direct Kubernetes API access to any of them. Connectivity between the control plane and the other planes instead runs through a hub-and-spoke architecture, covered later in this article.
 
-Every plane needs a way to get traffic in. Since each plane can be its own cluster, OpenChoreo doesn't have a single "gateway". Each plane that needs one runs its own gateway, and each gateway carries a distinctly different responsibility:
+Every plane needs a way to get traffic in. Since each plane can be its own cluster, OpenRiti doesn't have a single "gateway". Each plane that needs one runs its own gateway, and each gateway carries a distinctly different responsibility:
 
-- **Control plane**: The gateway here exposes OpenChoreo system services. These include the OpenChoreo REST API and MCP server, the Backstage-based developer portal, and the AI portal assistant.  
-- **Data plane**: The gateway application developers actually care about. This is where user applications deployed to OpenChoreo get exposed. A data plane can also have multiple environment-level gateways, each dedicated to a specific environment.  
+- **Control plane**: The gateway here exposes OpenRiti system services. These include the OpenRiti REST API and MCP server, the Backstage-based developer portal, and the AI portal assistant.  
+- **Data plane**: The gateway application developers actually care about. This is where user applications deployed to OpenRiti get exposed. A data plane can also have multiple environment-level gateways, each dedicated to a specific environment.  
 - **Observability plane**: This gateway also exposes system services rather than user traffic. It fronts the observability plane's own REST APIs, serving logs, metrics, and traces.  
 - **Workflow plane**: Has no gateway at all. It executes builds and other automation, has no inbound traffic to serve, and only ever needs to reach *out*. That's covered by the hub-and-spoke architecture explained later in this article.
 
@@ -29,8 +29,8 @@ Every plane needs a way to get traffic in. Since each plane can be its own clust
 flowchart BT
     subgraph cp["Control Plane"]
         gwcp["Gateway\n(System services + TLS passthrough listener)"]
-        cgw["OpenChoreo Cluster Gateway\n(Hub;terminates mTLS tunnels)"]
-        api["Openchoreo API Server"]
+        cgw["OpenRiti Cluster Gateway\n(Hub;terminates mTLS tunnels)"]
+        api["OpenRiti API Server"]
         portal["Backstage Portal"]
         assistant["Portal assistant"]
         gwcp --> api & portal & assistant
@@ -39,7 +39,7 @@ flowchart BT
 
     subgraph dp["Data Plane(s)"]
         gwdp["Gateway(s)\n(User Application Traffic)"]
-        agentdp["OpenChoreo Cluster Agent\n(Spoke;initiate mTLS tunnels)"]
+        agentdp["OpenRiti Cluster Agent\n(Spoke;initiate mTLS tunnels)"]
         teledp["Telemetry Agents"]
         app["User Applications"]
         gwdp --> app
@@ -47,13 +47,13 @@ flowchart BT
     end
 
     subgraph wp["Workflow Plane"]
-        agentwp["OpenChoreo Cluster Agent\n(Spoke;initiate mTLS tunnels)"]
+        agentwp["OpenRiti Cluster Agent\n(Spoke;initiate mTLS tunnels)"]
         buildwf["Build Workflows"]
     end
 
     subgraph op["Observability Plane"]
         gwop["Gateway\n(Observability APIs + Telemetry ingestion)"]
-        agentop["OpenChoreo Cluster Agent\n(Spoke;initiate mTLS tunnels)"]
+        agentop["OpenRiti Cluster Agent\n(Spoke;initiate mTLS tunnels)"]
         observerapi["Observability REST APIs"]
         telemetrysink["Telemetry Sink"]
         gwop --> observerapi
@@ -73,13 +73,13 @@ flowchart BT
 ```
 ***Figure 1:** Every plane's cluster-agent dials outbound to the control plane gateway, which passes the mTLS tunnel straight through to the cluster-gateway by SNI, undecrypted. Data and workflow planes also publish their telemetry outbound to the observability plane gateway.*
 
-OpenChoreo has built its gateway architecture on top of the [Kubernetes Gateway API](https://gateway-api.sigs.k8s.io/) and follows a modular gateway architecture, where any Kubernetes Gateway API implementation can be plugged into OpenChoreo, including kgateway, Traefik, Envoy Gateway, Istio, Cilium Gateway, Nginx Gateway Fabric, and others.
+OpenRiti has built its gateway architecture on top of the [Kubernetes Gateway API](https://gateway-api.sigs.k8s.io/) and follows a modular gateway architecture, where any Kubernetes Gateway API implementation can be plugged into OpenRiti, including kgateway, Traefik, Envoy Gateway, Istio, Cilium Gateway, Nginx Gateway Fabric, and others.
 
-**kgateway** is the default because its maturity and feature set align well with OpenChoreo’s advanced gateway requirements.
+**kgateway** is the default because its maturity and feature set align well with OpenRiti’s advanced gateway requirements.
 
-## How OpenChoreo uses kgateway
+## How OpenRiti uses kgateway
 
-Review common OpenChoreo setups and how kgateway can help you manage the Gateway deployments for you. 
+Review common OpenRiti setups and how kgateway can help you manage the Gateway deployments for you. 
 
 ### One controller, multiple gateways, for single-cluster deployments
 
@@ -123,7 +123,7 @@ flowchart TB
 
 ### Multiple gateway controllers for multi-cluster deployments
 
-For organizations that need stricter isolation, whether for security and compliance reasons, high availability, or to support a hybrid architecture, OpenChoreo planes can be deployed across multiple Kubernetes clusters instead of sharing one. The most distributed setup is four dedicated clusters, one per plane. Other deployment topologies work too. The control plane can run in its own cluster while the data, workflow, and observability planes share a second cluster. Or the control plane can run alone, the data and observability planes can share a cluster, and the workflow plane can run in a cluster of its own. Whatever the topology, every cluster gets its own kgateway controller, shared across whichever planes happen to live there.
+For organizations that need stricter isolation, whether for security and compliance reasons, high availability, or to support a hybrid architecture, OpenRiti planes can be deployed across multiple Kubernetes clusters instead of sharing one. The most distributed setup is four dedicated clusters, one per plane. Other deployment topologies work too. The control plane can run in its own cluster while the data, workflow, and observability planes share a second cluster. Or the control plane can run alone, the data and observability planes can share a cluster, and the workflow plane can run in a cluster of its own. Whatever the topology, every cluster gets its own kgateway controller, shared across whichever planes happen to live there.
 
 &nbsp;
 
@@ -267,7 +267,7 @@ flowchart TB
 
 ### External and internal gateways in a data plane
 
-OpenChoreo supports external and internal gateways through the gateway architecture itself by using the Kubernetes Gateway API. The Gateway API’s Gateway resource has an `infrastructure` field, and kgateway uses it to configure vendor- and implementation-specific infrastructure, such as the load balancer type, the subnet a load balancer gets provisioned into, and the Kubernetes Service type. For an external gateway, the gateway is translated to an internet-facing load balancer. For an internal gateway, it translates to a load balancer that is placed inside a VPC, or simply a ClusterIP Service. The same single-controller, multiple-gateway pattern that is used everywhere else in OpenChoreo applies here too. One kgateway controller reconciles both the external and the internal Gateway.
+OpenRiti supports external and internal gateways through the gateway architecture itself by using the Kubernetes Gateway API. The Gateway API’s Gateway resource has an `infrastructure` field, and kgateway uses it to configure vendor- and implementation-specific infrastructure, such as the load balancer type, the subnet a load balancer gets provisioned into, and the Kubernetes Service type. For an external gateway, the gateway is translated to an internet-facing load balancer. For an internal gateway, it translates to a load balancer that is placed inside a VPC, or simply a ClusterIP Service. The same single-controller, multiple-gateway pattern that is used everywhere else in OpenRiti applies here too. One kgateway controller reconciles both the external and the internal Gateway.
 
 &nbsp;
 
@@ -319,11 +319,11 @@ flowchart LR
 ```
 ***Figure 7:** The cluster-agent dials outbound over a WebSocket. The control plane's kgateway listener runs in `Passthrough` mode, so it matches on the SNI field alone and forwards the raw encrypted bytes without ever decrypting them. The cluster-gateway behind it terminates the mTLS session and verifies the client certificate against that plane's CA.*
 
-### TrafficPolicy, and how OpenChoreo Traits encapsulate it
+### TrafficPolicy, and how OpenRiti Traits encapsulate it
 
-kgateway is a feature-rich gateway that provides many vendor-specific features on top of the Kubernetes Gateway API, such as security, rate limiting, and request/response transformation. These are exposed through the kgateway TrafficPolicy resource, which pairs nicely with OpenChoreo Traits.
+kgateway is a feature-rich gateway that provides many vendor-specific features on top of the Kubernetes Gateway API, such as security, rate limiting, and request/response transformation. These are exposed through the kgateway TrafficPolicy resource, which pairs nicely with OpenRiti Traits.
 
-A Trait attaches to an OpenChoreo component, and lets developers use kgateway functionality via developer abstractions that platform engineers define, without needing to know kgateway, or the Kubernetes Gateway API, exists underneath. With a Trait, a platform engineer can create, delete, or patch any Kubernetes object. That means a platform engineer can template a kgateway TrafficPolicy inside a Trait, and expose just a handful of parameters for developers to configure.
+A Trait attaches to an OpenRiti component, and lets developers use kgateway functionality via developer abstractions that platform engineers define, without needing to know kgateway, or the Kubernetes Gateway API, exists underneath. With a Trait, a platform engineer can create, delete, or patch any Kubernetes object. That means a platform engineer can template a kgateway TrafficPolicy inside a Trait, and expose just a handful of parameters for developers to configure.
 
 Following is an example where a TrafficPolicy with rate limits is implemented as a Trait and exposed to developers as high-level rate limit parameters.
 
@@ -372,28 +372,28 @@ spec:
         requestsPerUnit: 200
 ```
 
-### More kgateway features OpenChoreo uses
+### More kgateway features OpenRiti uses
 
-Beyond routing, hub-and-spoke connectivity, and TrafficPolicy-driven policies, OpenChoreo relies on a handful of other kgateway features directly.
+Beyond routing, hub-and-spoke connectivity, and TrafficPolicy-driven policies, OpenRiti relies on a handful of other kgateway features directly.
 
 **WebSocket support:** A ListenerPolicy turns on WebSocket upgrades at the Gateway level, enabled on both the control plane and data plane gateways. On the data plane, this lets user components run WebSocket services. On the control plane, several system services need WebSocket connections too. That includes the hub-and-spoke mTLS tunnel itself, since the cluster-agent to cluster-gateway connection is a WebSocket connection.
 
-**Disabled request timeouts and a long stream idle timeout for MCP:** OpenChoreo treats AI agents as first-class citizens. It runs an MCP server in both the control plane and observability plane, used by the OpenChoreo SRE Agent, FinOps Agent, and Portal Assistant Agent. A static TrafficPolicy targets the HTTPRoute in front of these services and replaces the gateway's default request timeout with a long `streamIdle`, so MCP responses and server-sent-event streams aren't cut off mid-flight.
+**Disabled request timeouts and a long stream idle timeout for MCP:** OpenRiti treats AI agents as first-class citizens. It runs an MCP server in both the control plane and observability plane, used by the OpenRiti SRE Agent, FinOps Agent, and Portal Assistant Agent. A static TrafficPolicy targets the HTTPRoute in front of these services and replaces the gateway's default request timeout with a long `streamIdle`, so MCP responses and server-sent-event streams aren't cut off mid-flight.
 
-**Session persistence for sticky sessions:** OpenChoreo lets developers and platform engineers exec into a running pod for troubleshooting, through the OpenChoreo control plane. Both the [`occ` CLI](https://openchoreo.dev/docs/next/getting-started/cli-installation/) and the Backstage Portal support this today. An exec session is sticky by nature, every request in that session has to land on the same backend pod, which is exactly what session persistence of kgateway is for.
+**Session persistence for sticky sessions:** OpenRiti lets developers and platform engineers exec into a running pod for troubleshooting, through the OpenRiti control plane. Both the [`occ` CLI](https://openriti.dev/docs/next/getting-started/cli-installation/) and the Backstage Portal support this today. An exec session is sticky by nature, every request in that session has to land on the same backend pod, which is exactly what session persistence of kgateway is for.
 
 ## Wrapping up
 
-Across all the use cases, it's evident that kgateway is a critical piece of software in the OpenChoreo platform layer. The use cases range from serving user applications, to serving system services, to handling all the cross-plane communication over mTLS tunnels.
+Across all the use cases, it's evident that kgateway is a critical piece of software in the OpenRiti platform layer. The use cases range from serving user applications, to serving system services, to handling all the cross-plane communication over mTLS tunnels.
 
-Its stability, feature-richness, and flexibility have been genuinely impressive to build on, and that's worth appreciating outright. A real shout-out is owed to the kgateway maintainers for that. We're looking forward to adopting even more of its features such as ListenerSet support and HTTPRoute Delegation in OpenChoreo going forward.
+Its stability, feature-richness, and flexibility have been genuinely impressive to build on, and that's worth appreciating outright. A real shout-out is owed to the kgateway maintainers for that. We're looking forward to adopting even more of its features such as ListenerSet support and HTTPRoute Delegation in OpenRiti going forward.
 
-## Learn more about OpenChoreo
+## Learn more about OpenRiti
 
-[What is OpenChoreo | OpenChoreo](https://openchoreo.dev/docs/)
+[What is OpenRiti | OpenRiti](https://openriti.dev/docs/)
 
-[OpenChoreo Architecture | OpenChoreo](https://openchoreo.dev/docs/overview/architecture/)
+[OpenRiti Architecture | OpenRiti](https://openriti.dev/docs/overview/architecture/)
 
-[Developer Abstractions | OpenChoreo](https://openchoreo.dev/docs/concepts/developer-abstractions/)
+[Developer Abstractions | OpenRiti](https://openriti.dev/docs/concepts/developer-abstractions/)
 
-[Platform Abstractions | OpenChoreo](https://openchoreo.dev/docs/concepts/platform-abstractions/)
+[Platform Abstractions | OpenRiti](https://openriti.dev/docs/concepts/platform-abstractions/)
