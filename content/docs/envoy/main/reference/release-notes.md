@@ -31,7 +31,7 @@ For more information, see [ListenerPolicy certificate validation]({{< link-hextr
 
 Backend certificate verification for BackendConfigPolicy is stricter. Review your policies before you upgrade, because some existing policies stop working.
 
-* `insecureSkipVerify` accepts only `true`. To verify the backend certificate, remove the field and set a trust source, such as `wellKnownCACertificates: System`. Existing policies with `insecureSkipVerify: false` now verify the backend certificate against the system CA certificates. If the backend certificate is not signed by a publicly trusted CA, the connection fails.
+* `insecureSkipVerify` accepts only `true`. To verify the backend certificate, replace `insecureSkipVerify: false` with a trust source, such as `wellKnownCACertificates: System`. Removing `insecureSkipVerify` without adding another trust source is rejected because every `tls` block must set exactly one of `secretRef`, `files`, `wellKnownCACertificates`, or `insecureSkipVerify: true`. Existing policies with `insecureSkipVerify: false` now verify the backend certificate against the system CA certificates. If the backend certificate is not signed by a publicly trusted CA, the connection fails.
 * `wellKnownCACertificates` accepts only `System`. Existing policies with another value report `Accepted=False`. The routes that use them are replaced.
 * With `wellKnownCACertificates: System` and `sni` set, the backend certificate must be valid for the `sni` hostname. Before, only the certificate chain was checked. To check against other names, set `verifySubjectAltNames`.
 
