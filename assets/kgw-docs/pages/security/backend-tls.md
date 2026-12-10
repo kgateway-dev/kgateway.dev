@@ -134,7 +134,7 @@ Create a TLS policy for the NGINX workload. You can use the Gateway API BackendT
    |---------|-------------|
    | `targetRefs` | The service that you want the Gateway to originate a TLS connection to, such as the NGINX server. <br><br>**Agentgateway proxies**: Even if you use a Backend for selector-based destinations, you still need to target the backing Service and the `sectionName` of the port that you want the policy to apply to.  |
    | `tls.sni` | The Server Name Indication (SNI) hostname that matches the NGINX server certificate. The SNI is used during the TLS handshake to specify which certificate the server should present. |
-   | `tls.secretRef` | The Kubernetes Secret that has the public CA certificate for the NGINX server. |
+   | `tls.secretRef` | The Kubernetes Secret that has the public CA certificate for the NGINX server in the `ca.crt` key. If the Secret has no `ca.crt` key, the gateway proxy originates TLS but does not verify the backend certificate. |
 
 {{% /tab %}}
 
