@@ -4,6 +4,7 @@ toc: false
 publishDate: 2026-09-12T00:00:00-00:00
 author: Lahiru De Silva
 excludeSearch: true
+aliases: ["/blog/how-kgateway-powers-the-openchoreo-gateway-layer/"]
 ---
 
 ## OpenRiti, and the problem it solves
