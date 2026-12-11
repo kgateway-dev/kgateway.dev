@@ -42,85 +42,7 @@ User-configured resource attributes always take precedence over these defaults.
 
 Deploy a minimal OpenTelemetry collector to receive and log trace data. Deploying it in the same namespace as the `ListenerPolicy` (`{{< reuse "kgw-docs/snippets/namespace.md" >}}`) avoids the need for a `ReferenceGrant`. For a production-grade setup with Grafana Tempo and persistent storage, see the [OpenTelemetry stack guide]({{< link-hextra path="/observability/otel-stack/" >}}).
 
-```yaml
-kubectl apply -f- <<EOF
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: otel-collector-conf
-  namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
-data:
-  otel-collector-config: |
-    receivers:
-      otlp:
-        protocols:
-          grpc:
-            endpoint: 0.0.0.0:4317
-    exporters:
-      debug:
-        verbosity: detailed
-    service:
-      pipelines:
-        traces:
-          receivers: [otlp]
-          exporters: [debug]
----
-apiVersion: v1
-kind: Pod
-metadata:
-  name: otel-collector
-  namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
-  labels:
-    app.kubernetes.io/name: otel-collector
-spec:
-  containers:
-  - name: otel-collector
-    image: otel/opentelemetry-collector-contrib:{{% version include-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}0.143.0{{% /version %}}{{% version exclude-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}0.166.0{{% /version %}}
-    command:
-    - /otelcol-contrib
-    - --config
-    - /conf/otel-collector-config.yaml
-    ports:
-    - containerPort: 4317
-    volumeMounts:
-    - name: otel-collector-config-vol
-      mountPath: /conf
-  volumes:
-  - name: otel-collector-config-vol
-    configMap:
-      name: otel-collector-conf
-      items:
-      - key: otel-collector-config
-        path: otel-collector-config.yaml
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: otel-collector
-  namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
-spec:
-  ports:
-  - name: otlp-grpc
-    port: 4317
-    protocol: TCP
-    targetPort: 4317
-    appProtocol: grpc
-  selector:
-    app.kubernetes.io/name: otel-collector
-EOF
-```
-
-Verify that the collector pod is running.
-
-```sh
-kubectl get pod otel-collector -n {{< reuse "kgw-docs/snippets/namespace.md" >}}
-```
-
-Example output:
-```
-NAME             READY   STATUS    RESTARTS   AGE
-otel-collector   1/1     Running   0          30s
-```
+{{< reuse "kgw-docs/snippets/otel-collector.md" >}}
 
 ## Enable tracing {#enable-tracing}
 
@@ -210,6 +132,103 @@ kubectl delete configmap otel-collector-conf -n {{< reuse "kgw-docs/snippets/nam
 ## Other configurations
 
 Review other common tracing configurations. These examples assume that the listener-level `ListenerPolicy` from [Enable tracing](#enable-tracing) and the OTel collector from [Deploy an OTel collector](#otel-collector) are already in place.
+
+{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
+### Custom span names {#custom-span-names}
+
+You can set the following fields in your ListenerPolicy to customize the name of the span that the listener emits:
+* `tracing.operation`: Customizes the name of the downstream span, which is the request that the gateway proxy receives from the client. 
+* `tracing.upstreamOperation`: Customizes the name of the upstream span, which is the call that the gateway makes to a backend, such as httpbin. Note that this setting requires the `spawnUpstreamSpan` field to be set to `true`. 
+
+Both fields accept Envoy format strings. For supported command operators, see the [Envoy command operators documentation](https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/access_log/usage#command-operators).
+
+```yaml
+kubectl apply -f- <<EOF
+apiVersion: gateway.kgateway.dev/v1alpha1
+kind: ListenerPolicy
+metadata:
+  name: tracing
+  namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: Gateway
+    name: http
+  default:
+    httpSettings:
+      tracing:
+        clientSampling: 100
+        randomSampling: 100
+        overallSampling: 100
+        provider:
+          openTelemetry:
+            grpcService:
+              backendRef:
+                name: otel-collector
+                namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
+                port: 4317
+        spawnUpstreamSpan: true
+        operation: "%REQ(:METHOD)% %REQ(:AUTHORITY)%"
+        upstreamOperation: "upstream %REQ(:AUTHORITY)%"
+EOF
+```
+
+| Field | Description |
+|---|---|
+| `default.httpSettings.tracing.operation` | The name of the downstream span. The value must contain 1-2048 characters. Envoy replaces unknown command operators with an empty string. This value takes precedence over the route decorator and the `x-envoy-decorator-operation` request header. |
+| `default.httpSettings.tracing.spawnUpstreamSpan` | Set to `true` to emit upstream spans and to use `upstreamOperation`. |
+| `default.httpSettings.tracing.upstreamOperation` | The name of the upstream span. The value must contain 1-2048 characters. The API server rejects a ListenerPolicy that sets this field unless `spawnUpstreamSpan` is `true`. |
+
+{{< /version >}}
+
+{{% version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" %}}
+### Export traces over OTLP/HTTP {#otlp-http-tracing}
+
+To export spans to a collector over OTLP/HTTP, replace the `grpcService` field with `httpService` in the tracing provider of your ListenerPolicy. The port in `httpService.backendRef` must be a port that the collector Service exposes. If the Service does not expose that port, the gateway rejects the policy and reports an error such as `port 4318 not defined`. The collector from [Deploy an OTel collector](#otel-collector) exposes port 4318 for OTLP/HTTP, so the following example works without changes to the collector.
+
+1. Update the `tracing` ListenerPolicy to use the `httpService` field. The backend reference can point to a Kubernetes Service or to a static {{< reuse "kgw-docs/snippets/backend.md" >}} with a resolvable hostname.
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: gateway.kgateway.dev/v1alpha1
+   kind: ListenerPolicy
+   metadata:
+     name: tracing
+     namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
+   spec:
+     targetRefs:
+     - group: gateway.networking.k8s.io
+       kind: Gateway
+       name: http
+     default:
+       httpSettings:
+         tracing:
+           clientSampling: 100
+           randomSampling: 100
+           overallSampling: 100
+           provider:
+             openTelemetry:
+               httpService:
+                 backendRef:
+                   name: otel-collector
+                   namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
+                   port: 4318
+                 path: /v1/traces
+                 timeout: 5s
+                 requestHeadersToAdd:
+                 - key: x-environment
+                   value: docs
+   EOF
+   ```
+
+   | Field | Description |
+   |---|---|
+   | `provider.openTelemetry.httpService.backendRef` | The Kubernetes Service or static {{< reuse "kgw-docs/snippets/backend.md" >}} that receives traces over OTLP/HTTP. |
+   | `provider.openTelemetry.httpService.path` | Optional path for OTLP/HTTP trace requests. If you omit this field, the gateway uses `/v1/traces`. |
+   | `provider.openTelemetry.httpService.timeout` | Optional timeout for each OTLP/HTTP request, such as `5s`. If you omit this field, the timeout is `2s`. |
+   | `provider.openTelemetry.httpService.requestHeadersToAdd` | Optional list of headers to add to each OTLP/HTTP request. Each entry has a `key` and a `value`. |
+
+
+{{% /version %}}
 
 ### Custom span attributes {#custom-attributes}
 

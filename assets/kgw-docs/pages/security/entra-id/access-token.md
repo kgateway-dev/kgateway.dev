@@ -1,13 +1,13 @@
-Protect a route by validating an access token that the client already holds. Kgateway checks the token signature against Microsoft Entra ID's signing keys. It rejects requests without a valid token instead of redirecting them to a login page. Use this flow for API clients that cannot follow browser redirects.
+Protect a route by validating an access token that the client already holds. Kgateway checks the token signature against Microsoft Entra ID's signing keys. Requests without a valid token are rejected instead of redirecting them to a login page. Use this flow for API clients that cannot follow browser redirects.
 
 ## Before you begin
 
 Complete the [Microsoft Entra ID setup]({{< link-hextra path="/security/oauth/entra-id/setup/" >}}) page. This flow needs the Entra ID App Registration, the test user, the API scope, the `Backend`, and the `BackendConfigPolicy` created during setup.
 
-This flow does not need the client secret in a Kubernetes Secret. The gateway does not exchange an authorization code. The flow also works over HTTP because it does not use cookies.
+This flow does not need the client secret in a Kubernetes Secret. The gateway does not exchange an authorization code. The flow also works over HTTP because the flow does not use cookies.
 
 > [!IMPORTANT]
-> By default, Entra ID issues **v1.0 access tokens** for an API that you expose on your App Registration. A v1.0 token has the `iss` claim `https://sts.windows.net/{tenant-id}/` and an `aud` claim of your Application ID URI, such as `api://{client-id}`. Its signing keys are at `https://login.microsoftonline.com/{tenant-id}/discovery/keys`. These values differ from the v2.0 values (`/v2.0` and `/discovery/v2.0/keys`), so use the v1.0 values in the access token validation flow. To get v2.0 tokens instead, set `requestedAccessTokenVersion` to `2` in the App Registration manifest.
+> By default, Entra ID issues **v1.0 access tokens** for an API that you expose on your App Registration. A v1.0 token has the `iss` claim `https://sts.windows.net/{tenant-id}/` and an `aud` claim of your Application ID URI, such as `api://{client-id}`. The v1.0 signing keys are at `https://login.microsoftonline.com/{tenant-id}/discovery/keys`. These values differ from the v2.0 values (`/v2.0` and `/discovery/v2.0/keys`), so use the v1.0 values in the access token validation flow. To get v2.0 tokens instead, set `requestedAccessTokenVersion` to `2` in the App Registration manifest.
 
 ## Configure access token validation
 
@@ -52,7 +52,7 @@ Create a `GatewayExtension` to configure token validation. Then create a `Traffi
    | `audiences` | Accepted values for the `aud` claim. Use your Application ID URI, such as `api://YOUR_CLIENT_ID`. |
 
    > [!NOTE]
-   > The `validationMode` field is optional and defaults to `Strict`. This mode requires a valid JWT on every request. Set it to `AllowMissing` only if you want requests without a token to pass through. Pair that mode with an authorization policy that restricts those requests.
+   > The `validationMode` field is optional and defaults to `Strict`. This mode requires a valid JWT on every request. Set `validationMode` to `AllowMissing` only if you want requests without a token to pass through. Pair that mode with an authorization policy that restricts those requests.
 
 
 2. Create a {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} that references the JWT GatewayExtension. Make sure that the {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} is in the same namespace as the HTTPRoute that it targets.
@@ -121,11 +121,19 @@ Verify the access token validation flow with these steps.
 
 2. Obtain an access token from the Entra ID authorization server.
 
-   The JWT policy validates the signature, issuer, and audience of the token that you present. Complete the [authorization code flow]({{< link-hextra path="/security/oauth/entra-id/authorization-code/" >}}) in a browser. Then copy the value of the `AccessToken-<suffix>` cookie that the gateway sets, such as `AccessToken-a1b2c3d4`.
+   The JWT policy validates the signature, issuer, and audience of the token that you present, no matter which grant produced the token. Request a token with the client credentials grant for the `api://YOUR_CLIENT_ID/.default` scope, so that the token's `aud` claim is your Application ID URI.
 
-   ```sh
-   export TOKEN=<access-token-cookie-value>
+   ```bash
+   export TOKEN=$(curl -s -X POST "https://login.microsoftonline.com/YOUR_TENANT_ID/oauth2/v2.0/token" \
+     -d "client_id=YOUR_CLIENT_ID" \
+     -d "client_secret=YOUR_CLIENT_SECRET" \
+     -d "grant_type=client_credentials" \
+     -d "scope=api://YOUR_CLIENT_ID/.default" \
+     | jq -r .access_token)
    ```
+
+   > [!NOTE]
+   > The `AccessToken-<suffix>` cookie that the gateway sets in the [authorization code flow]({{< link-hextra path="/security/oauth/entra-id/authorization-code/" >}}) is encrypted, so you cannot use the cookie value as a bearer token.
 
 3. Confirm that the token's `iss` and `aud` claims match your `GatewayExtension`.
 
@@ -177,7 +185,9 @@ Verify the access token validation flow with these steps.
    | **Message** | **Meaning** |
    | :--- | :--- |
    | `Jwt is missing` | No `Authorization: Bearer` header was sent. |
-   | `Jwt verification fails` | The signature does not match a JWKS key, or the issuer or audience does not match the JWT policy. Double-check that you used the v1.0 `issuer` and `jwks` endpoints. |
+   | `Jwt issuer is not configured` | The token's `iss` claim does not match the `issuer` in the GatewayExtension. Double-check that you used the v1.0 `issuer`. |
+   | `Audiences in Jwt are not allowed` | The token's `aud` claim is not in the `audiences` list of the GatewayExtension. |
+   | `Jwt verification fails` | The signature does not match a key from the JWKS endpoint. Double-check that you used the v1.0 `jwks` endpoint. |
 
 
 ## Cleanup {#cleanup}

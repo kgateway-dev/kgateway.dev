@@ -60,6 +60,10 @@ You can use the built-in customization fields in the {{< reuse "kgw-docs/snippet
    - `json`: Emit logs in structured JSON format. For more information, see the [Envoy application logs documentation](https://www.envoyproxy.io/docs/envoy/latest/configuration/observability/application_logging#printing-logs-in-json-format).
    - `text`: Emit logs in a custom text format. If you omit `logFormat`, Envoy uses `text` as the default format.
 
+   {{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
+   Envoy receives the `logFormat` value exactly as you write it. Text in the `{{ .PodName }}` form is not replaced with a value and is passed to Envoy unchanged. The same applies to the stats settings, which also quote your values for you. For more information, see the [stats endpoint path]({{< link-hextra path="/observability/gateway-metrics/#filter-query-time" >}}) and [stats matcher]({{< link-hextra path="/observability/gateway-metrics/#filter-stats" >}}) sections.
+   {{< /version >}}
+
 2. Create a Gateway resource that references your custom {{< reuse "kgw-docs/snippets/gatewayparameters.md" >}}.
 
    ```yaml

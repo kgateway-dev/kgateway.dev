@@ -99,6 +99,11 @@ menu:
         icon: github
 
 params:
+  # Google Tag Manager for the docs pages only (/docs/).
+  # Loaded from layouts/_partials/components/analytics/analytics.html.
+  gtmContainerID: GTM-52V76X4K
+  gtmHostname: kgateway.dev
+
   description: Kgateway is a feature-rich, fast, and flexible API gateway that is built on top of Envoy proxy and the Kubernetes Gateway API. It excels in function-level routing, supports legacy apps, microservices and serverless, offers robust discovery capabilities, integrates seamlessly with open-source projects, and is designed to support hybrid applications with various technologies, architectures, protocols, and clouds.
 
   # Default social-share image for OpenGraph / Twitter cards (og:image),
@@ -201,6 +206,14 @@ params:
 
   llms:
     docsIntro: kgateway is a Kubernetes-native Gateway API implementation built on Envoy with AI gateway capabilities.
+    # Printed in the root /llms.txt only, after the index sentence and before
+    # the version links. Needs docs-theme-extras v0.5.2 or later.
+    rootNote: >-
+      AI coding assistants can install the `kgateway-oss-kubernetes` skill for
+      kgateway with Envoy on Kubernetes, with
+      `npx skills add https://github.com/solo-io/doc-examples --skill kgateway-oss-kubernetes`.
+      For Solo Enterprise for kgateway, use the `kgateway-enterprise-kubernetes` skill instead.
+      [Install guide](https://kgateway.dev/docs/envoy/latest/ai-assistant/).
 
   blog:
     list:

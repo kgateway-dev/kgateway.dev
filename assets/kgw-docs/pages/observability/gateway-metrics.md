@@ -68,6 +68,10 @@ You can customize this path with the `spec.kube.stats.routePrefixRewrite` field 
 | `/stats/prometheus?usedonly` | Return only stats with non-zero values (default). |
 | `/stats/prometheus` | Return all stats, including zero-valued ones. |
 
+{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
+The proxy writes the `routePrefixRewrite` value into the Envoy configuration inside quotes, so you do not need to quote it again. If your value contains its own quote characters, Envoy receives those characters as part of the value. Text in the `{{ .PodName }}` form is passed to Envoy unchanged and is not replaced with a value. The same applies to the `statsRoutePrefixRewrite` field.
+{{< /version >}}
+
 The following example sets a custom `routePrefixRewrite` value on a {{< reuse "kgw-docs/snippets/gatewayparameters.md" >}} resource.
 
 ```yaml
@@ -108,6 +112,10 @@ Each entry uses a `StringMatcher` with exactly one of the following match types:
 | `safeRegex` | The stat name must match a [Google RE2 regular expression](https://github.com/google/re2/wiki/Syntax). |
 
 Set `ignoreCase: true` on any entry to make the match case-insensitive. This flag has no effect on `safeRegex` matches.
+
+{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
+The proxy writes each match value into the Envoy configuration inside quotes, so do not add quote characters of your own. Quote characters in the value become part of the pattern that Envoy matches against. For example, change `safeRegex: "'[a-z].*'"` to `safeRegex: "[a-z].*"`. Text in the `{{ .PodName }}` form is matched as written and is not replaced with a value.
+{{< /version >}}
 
 **Inclusion list**
 

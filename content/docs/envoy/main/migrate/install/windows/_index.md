@@ -110,11 +110,20 @@ Choose the shell to run the commands in. If you use Windows Subsystem for Linux 
     ingress2gateway_Windows_x86_64.zip: OK
     ```
 
-4. Extract the archive into an `ingress2gateway` folder.
+4. Extract the archive into an `ingress2gateway` folder. Choose the command for the tool that you use.
 
-    ```bash
-    unzip -o "ingress2gateway_${OS}_${ARCH}.zip" -d ingress2gateway
-    ```
+   {{< tabs >}}
+   {{% tab name="Expand-Archive" %}}
+   ```bash
+   powershell.exe -NoProfile -Command "Expand-Archive -Force -Path 'ingress2gateway_${OS}_${ARCH}.zip' -DestinationPath ingress2gateway"
+   ```
+   {{% /tab %}}
+   {{% tab name="unzip" %}}
+   ```bash
+   unzip -o "ingress2gateway_${OS}_${ARCH}.zip" -d ingress2gateway
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
 
 5. Add the folder to your PATH. The following command updates the PATH for the current Git Bash session. To keep the change in new sessions, add the command to your `~/.bashrc` file with the full folder path.
 

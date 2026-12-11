@@ -55,13 +55,3 @@
     blog: extend-istio-ambient-kgateway-waypoint
     youtube: B8oZ1seIDIM
     lab: kgateway-lab-kgateway-as-a-waypoint
-- id: aigw
-  title: Basics of an AI Gateway 
-  description: In this pathway, explore how to manage AI workloads with an AI Gateway. Learn how to fail over between models and route to large language models (LLMs) with Gateway API Inference Extensions as you scale your workloads.
-  image: /learningpaths/path3.png
-  lessons:
-  - title: Model Failover
-    lab: gloo-ai-gateway-rate-limiting-model-failover
-  - title: Gateway API Inference Extensions with kgateway
-    youtube: 5sAB9_fScMo
-    lab: kgateway-lab-gateway-api-inference-extensions-with-kgateway
