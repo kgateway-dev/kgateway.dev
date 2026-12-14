@@ -203,8 +203,9 @@
     border-top-color: rgb(55, 65, 81);
   }
 
-  /* Search input at top of the drawer. Override Hextra's default 16rem
-     width to full-width inside the drawer. */
+  /* Search trigger at top of the drawer. Hextra v0.13's trigger shows only
+     an icon below md; in the drawer, show it as a full-width box with its
+     label instead. */
   .nav-mobile-drawer-search {
     padding-bottom: 1rem;
     border-bottom: 1px solid #e5e7eb;
@@ -212,12 +213,26 @@
   .dark .nav-mobile-drawer-search {
     border-bottom-color: rgb(55, 65, 81);
   }
-  .nav-mobile-drawer-search .hextra-search-wrapper {
-    width: 100% !important;
-    min-height: 2.5rem;
-  }
-  .nav-mobile-drawer-search .hextra-search-input {
+  .nav-mobile-drawer-search .hextra-search-trigger {
+    display: flex;
     width: 100%;
+    min-height: 2.5rem;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    background: rgba(0, 0, 0, 0.05);
+  }
+  .dark .nav-mobile-drawer-search .hextra-search-trigger {
+    background: rgba(249, 250, 251, 0.1);
+  }
+  .nav-mobile-drawer-search .hextra-search-trigger-icon {
+    width: 1rem;
+    height: 1rem;
+    opacity: 0.6;
+  }
+  .nav-mobile-drawer-search .hextra-search-trigger-label {
+    display: inline;
   }
 
   /* Theme toggle row — full-width, icon + label, simple sun↔moon swap. */
@@ -383,14 +398,10 @@
     {{- $currentPage := . -}}
     {{- range .Site.Menus.main -}}
       {{- if eq .Params.type "search" -}}
-        {{- /* Desktop-only navbar search. On mobile the drawer renders its
-               own search wrapper. Hextra's `getActiveSearchElement()` filters
-               for wrappers with `clientHeight > 0` AND requires exactly one
-               match; two visible wrappers (or zero) returns undefined and the
-               keydown/mousedown handlers throw. Hiding this one on mobile
-               keeps the count at 1. */ -}}
+        {{- /* Desktop-only navbar search trigger; on mobile the drawer has its
+               own. Both open the same Hextra v0.13 ⌘K dialog. */ -}}
         <div class="nav-desktop-only">
-          {{- partial "search.html" (dict "params" .Params) -}}
+          {{- partial "search.html" (dict "icon" .Params.icon) -}}
         </div>
       {{- else -}}
         {{- $link := .URL -}}
@@ -515,12 +526,12 @@
          element by id. */ -}}
   <div id="mobile-icons-menu" class="nav-mobile-only nav-mobile-drawer hx:hidden">
 
-    {{- /* Search bar. Renders Hextra's standard search partial; CSS below
-           overrides its desktop width=16rem to full-width inside the drawer. */ -}}
+    {{- /* Search trigger. Renders Hextra's search trigger, which opens the
+           ⌘K dialog; CSS above makes it a full-width box in the drawer. */ -}}
     <div class="nav-mobile-drawer-search">
       {{- range .Site.Menus.main -}}
         {{- if eq .Params.type "search" -}}
-          {{- partial "search.html" (dict "params" .Params) -}}
+          {{- partial "search.html" (dict "icon" .Params.icon) -}}
         {{- end -}}
       {{- end -}}
     </div>
