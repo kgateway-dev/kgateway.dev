@@ -71,6 +71,10 @@ You can now customize the span names of downstream and upstream traces that the 
 
 You can now export OpenTelemetry traces and access logs over OTLP/HTTP by setting the `httpService` field in your ListenerPolicy resource. Use `httpService.backendRef` to point to a Kubernetes Service or static {{< reuse "kgw-docs/snippets/backend.md" >}}, and optionally set `path`, `timeout`, or `requestHeadersToAdd`. Access logs also require `logName`. For more information, see [Tracing]({{< link-hextra path="/observability/tracing/#otlp-http-tracing" >}}) and [Access logging]({{< link-hextra path="/security/access-logging/#otlp-http-access-logs" >}}).
 
+#### Cross-namespace Secrets for BackendConfigPolicy TLS {#v26-cross-namespace-secrets-for-backendconfigpolicy-tls}
+
+BackendConfigPolicy `tls.secretRef` can now set `namespace` to use a Secret in a different namespace. Create a ReferenceGrant in the Secret namespace to allow BackendConfigPolicy resources from the policy namespace to reference the Secret.
+
 
 
 ### ⚒️ Installation changes {#v26-installation-changes}

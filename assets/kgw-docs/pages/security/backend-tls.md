@@ -134,7 +134,47 @@ Create a TLS policy for the NGINX workload. You can use the Gateway API BackendT
    |---------|-------------|
    | `targetRefs` | The service that you want the Gateway to originate a TLS connection to, such as the NGINX server. <br><br>**Agentgateway proxies**: Even if you use a Backend for selector-based destinations, you still need to target the backing Service and the `sectionName` of the port that you want the policy to apply to.  |
    | `tls.sni` | The Server Name Indication (SNI) hostname that matches the NGINX server certificate. The SNI is used during the TLS handshake to specify which certificate the server should present. |
-   | `tls.secretRef` | The Kubernetes Secret that has the public CA certificate for the NGINX server in the `ca.crt` key. If the Secret has no `ca.crt` key, the gateway proxy originates TLS but does not verify the backend certificate. |
+   | `tls.secretRef` | The Kubernetes Secret that has the public CA certificate for the NGINX server in the `ca.crt` key. If the Secret has no `ca.crt` key, the gateway proxy originates TLS but does not verify the backend certificate.{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}} Omit `namespace` to use a Secret in the BackendConfigPolicy namespace. To use a Secret in another namespace, set `tls.secretRef.namespace` to the Secret namespace and create a ReferenceGrant in the Secret namespace.{{< /version >}} |
+
+   {{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
+   If the Secret is in another namespace, create a ReferenceGrant in the Secret namespace. The ReferenceGrant allows BackendConfigPolicy resources from the policy namespace to reference Secrets. The following example lets the `nginx-tls-policy` BackendConfigPolicy in the `kgateway-base` namespace use the `ca` Secret in the `shared-secrets` namespace.
+
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: gateway.kgateway.dev/v1alpha1
+   kind: BackendConfigPolicy
+   metadata:
+     namespace: kgateway-base
+     name: nginx-tls-policy
+     labels:
+       app: nginx
+   spec:
+     targetRefs:
+     - group: ""
+       kind: Service
+       name: nginx
+     tls:
+       sni: "example.com"
+       secretRef:
+         name: ca
+         namespace: shared-secrets
+   ---
+   apiVersion: gateway.networking.k8s.io/v1beta1
+   kind: ReferenceGrant
+   metadata:
+     name: allow-backendconfigpolicy-tls
+     namespace: shared-secrets
+   spec:
+     from:
+     - group: gateway.kgateway.dev
+       kind: BackendConfigPolicy
+       namespace: kgateway-base
+     to:
+     - group: ""
+       kind: Secret
+   EOF
+   ```
+   {{< /version >}}
 
 {{% /tab %}}
 
