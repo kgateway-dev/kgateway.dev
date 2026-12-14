@@ -509,8 +509,15 @@ The FrontendTLS `default` and `perPort` configurations apply at the port level. 
 
 This setup is common in multi-tenant environments where each tenant has its own hostname and its own CA, but all tenants must be served by a single Gateway, and therefore a single load balancer.
 
+{{% version include-if="2.1.x,2.2.x,2.3.x" %}}
 > [!IMPORTANT]
-> Per-listener validation can be bypassed when a wildcard listener, such as `*.example.com`, overlaps a more specific hostname on the same port. Because TLS connections to a port can be coalesced, a client that is validated against the CA of the wildcard listener can reuse that connection to reach the more specific listener. Use per-listener validation only if the hostnames of the listeners on a port do not overlap. For more information, see [GEP-91](https://gateway-api.sigs.k8s.io/geps/gep-91/) and [GEP-3567](https://github.com/kubernetes-sigs/gateway-api/issues/3567).
+> Per-listener validation can be bypassed when a wildcard listener, such as `*.example.com`, overlaps a more specific hostname, such as `a.example.com`, on the same port. Because TLS connections to a port can be coalesced, a client that is validated against the CA of the wildcard listener can reuse that connection to reach the more specific listener. Use per-listener validation only if the hostnames of the listeners on a port do not overlap. For more information, see [GEP-91](https://gateway-api.sigs.k8s.io/geps/gep-91/) and [GEP-3567](https://github.com/kubernetes-sigs/gateway-api/issues/3567).
+{{% /version %}}
+{{% version exclude-if="2.1.x,2.2.x,2.3.x" %}}
+When listener hostnames overlap on the same port, the most specific listener hostname owns the route hostname. For example, an `a.example.com` listener owns `a.example.com`, not a `*.example.com` listener. If a client connects through a broader HTTPS listener and sends a `Host` header for a more specific listener, the broader listener returns `421 Misdirected Request`. The client must retry with Server Name Indication (SNI) that matches the `Host` header. The request then reaches the listener and client CA for that hostname.
+
+A listener whose certificate or client CA cannot be translated does not fall back to a broader listener. Connections for that hostname are closed, so check that overlapping HTTPS listeners report `Programmed=True`.
+{{% /version %}}
 
 The validation modes of a ListenerPolicy differ from the FrontendTLS validation modes of a Gateway. A Gateway sets `spec.tls.frontend.default.validation.mode` to `AllowValidOnly` or `AllowInsecureFallback`. A ListenerPolicy sets `spec.default.clientCertificateValidation.mode` to `Require` or `Optional`.
 

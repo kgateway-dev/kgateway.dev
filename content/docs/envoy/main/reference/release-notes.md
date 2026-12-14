@@ -51,6 +51,10 @@ The proxy Helm chart now also quotes the `spec.kube.stats.matcher` patterns, `sp
 
 For more information, see [Filter stats]({{< link-hextra path="/observability/gateway-metrics/#filter-stats" >}}).
 
+#### Shared listener hostnames are isolated by the most specific match {#v26-shared-listener-hostnames-are-isolated-by-the-most-specific-match}
+
+When HTTPS, TLS, or HTTP listeners share a port, each hostname now belongs to the listener with the most specific matching hostname. Requests that previously reached a broader listener can now get `421 Misdirected Request`, a closed TLS connection, a `Programmed=False` / `Conflicted` route status, or the policies of the listener that owns the hostname. Configure clients to send Server Name Indication (SNI) that matches the `Host` header, and attach routes to the listener that owns each hostname.
+
 ### 🌟 New features {#v26-new-features}
 
 #### Warn when controller memory tuning lacks a container memory limit {#v26-controller-memory-limit-warning}

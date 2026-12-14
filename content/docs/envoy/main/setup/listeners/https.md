@@ -6,6 +6,8 @@ weight: 10
 
 Create an HTTPS listener on your API gateway. Then, your API gateway listens for secured HTTPS traffic on the specified port and hostname that you configure. 
 
+When HTTPS or TLS listeners share a port, the listener with the most specific matching hostname owns each hostname. For example, an `a.example.com` listener owns `a.example.com`, not a `*.example.com` listener. If a client reaches a broader HTTPS listener but sends a `Host` header for a more specific listener, the broader listener returns `421 Misdirected Request`. Configure clients to send Server Name Indication (SNI) that matches the `Host` header, or attach the route to the listener that owns the hostname.
+
 ## Before you begin
 
 {{< reuse "kgw-docs/snippets/cert-prereqs.md" >}}
