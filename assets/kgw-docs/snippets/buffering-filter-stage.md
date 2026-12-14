@@ -224,9 +224,119 @@ The following example uses a separate route and hostname so that the buffer and 
      }
    ```
 
+{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
+## Opt out of external auth body buffering for one route {#extauth-body-buffering-opt-out}
+
+If a GatewayExtension buffers request bodies for external authorization, you can disable request body buffering for a single HTTPRoute. External authorization stays enabled. Set `spec.extAuth.withRequestBody.disable` on the route-level {{< reuse "/kgw-docs/snippets/trafficpolicy.md" >}}. The external authorization service still receives headers and context extensions, but not the request body. The GatewayExtension `maxRequestBytes` limit does not apply to that route.
+
+1. Update the GatewayExtension from the previous example to enable request body buffering for routes that do not opt out.
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: gateway.kgateway.dev/v1alpha1
+   kind: GatewayExtension
+   metadata:
+     name: basic-ext-auth-buffer
+     namespace: httpbin
+   spec:
+     type: ExtAuth
+     extAuth:
+       grpcService:
+         backendRef:
+           name: ext-authz
+           port: 4444
+       withRequestBody:
+         maxRequestBytes: 1024
+   EOF
+   ```
+
+2. Create an HTTPRoute and a route-level {{< reuse "/kgw-docs/snippets/trafficpolicy.md" >}} that disables only request body buffering for external auth. Do not set `packAsBytes` in the {{< reuse "/kgw-docs/snippets/trafficpolicy.md" >}}. The `packAsBytes` field belongs on `GatewayExtension.spec.extAuth.withRequestBody`.
+   ```yaml
+   kubectl apply -f- <<EOF
+   apiVersion: gateway.networking.k8s.io/v1
+   kind: HTTPRoute
+   metadata:
+     name: buffering-opt-out
+     namespace: httpbin
+   spec:
+     parentRefs:
+     - name: http
+       namespace: {{< reuse "/kgw-docs/snippets/namespace.md" >}}
+     hostnames:
+     - "buffering-opt-out.com"
+     rules:
+     - backendRefs:
+       - name: httpbin
+         port: 8000
+   ---
+   apiVersion: {{< reuse "/kgw-docs/snippets/trafficpolicy-apiversion.md" >}}
+   kind: {{< reuse "/kgw-docs/snippets/trafficpolicy.md" >}}
+   metadata:
+     name: buffering-opt-out
+     namespace: httpbin
+   spec:
+     targetRefs:
+     - group: gateway.networking.k8s.io
+       kind: HTTPRoute
+       name: buffering-opt-out
+     extAuth:
+       extensionRef:
+         name: basic-ext-auth-buffer
+       withRequestBody:
+         disable: {}
+   EOF
+   ```
+
+   The API server rejects a {{< reuse "/kgw-docs/snippets/trafficpolicy.md" >}} that sets both `spec.extAuth.withRequestBody.disable` and `spec.extAuth.withRequestBody.maxRequestBytes`. It also rejects `spec.extAuth.withRequestBody.disable` with `spec.extAuth.withRequestBody.allowPartialMessage: true`.
+
+3. Send an oversized request with the header that the external authorization service accepts. Verify that the route accepts the request even though the body is larger than the GatewayExtension `maxRequestBytes` value.
+   {{< tabs >}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+   ```sh
+   curl -sik -X POST http://$INGRESS_GW_ADDRESS:8080/anything \
+   -H "host: buffering-opt-out.com:8080" \
+   -H "x-ext-authz: allow" \
+   --data-binary @/tmp/large_payload_2k.txt
+   ```
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
+   ```sh
+   curl -sik -X POST http://localhost:8080/anything \
+   -H "host: buffering-opt-out.com:8080" \
+   -H "x-ext-authz: allow" \
+   --data-binary @/tmp/large_payload_2k.txt
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
+
+4. Send the same request without the `x-ext-authz: allow` header. Verify that the route returns a `403 Forbidden` response, because external authorization still runs when request body buffering is disabled.
+   {{< tabs >}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+   ```sh
+   curl -sik -X POST http://$INGRESS_GW_ADDRESS:8080/anything \
+   -H "host: buffering-opt-out.com:8080" \
+   --data-binary @/tmp/large_payload_2k.txt
+   ```
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
+   ```sh
+   curl -sik -X POST http://localhost:8080/anything \
+   -H "host: buffering-opt-out.com:8080" \
+   --data-binary @/tmp/large_payload_2k.txt
+   ```
+   {{% /tab %}}
+   {{< /tabs >}}
+
+{{< /version >}}
+
 ## Cleanup
 
 {{< reuse "kgw-docs/snippets/cleanup.md" >}}
+
+{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
+```sh
+kubectl delete httproute/buffering-opt-out {{< reuse "/kgw-docs/snippets/trafficpolicy.md" >}}/buffering-opt-out -n httpbin --ignore-not-found
+```
+{{< /version >}}
 
 ```sh
 kubectl delete {{< reuse "/kgw-docs/snippets/trafficpolicy.md" >}} transformation-buffer-body -n httpbin --ignore-not-found

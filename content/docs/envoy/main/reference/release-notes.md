@@ -51,6 +51,10 @@ The proxy Helm chart now also quotes the `spec.kube.stats.matcher` patterns, `sp
 
 For more information, see [Filter stats]({{< link-hextra path="/observability/gateway-metrics/#filter-stats" >}}).
 
+#### External auth request body buffering can be disabled per route {#v26-external-auth-request-body-buffering-can-be-disabled-per-route}
+
+Set `spec.extAuth.withRequestBody.disable` on a route-level TrafficPolicy to opt out of request body buffering that a GatewayExtension enables, while external authorization still runs on headers. `packAsBytes` is no longer accepted under TrafficPolicy `spec.extAuth.withRequestBody`; set it on the GatewayExtension instead. For more information, see [Opt out of external auth body buffering for one route]({{< link-hextra path="/traffic-management/buffering/#extauth-body-buffering-opt-out" >}}).
+
 ### 🌟 New features {#v26-new-features}
 
 #### Warn when controller memory tuning lacks a container memory limit {#v26-controller-memory-limit-warning}
