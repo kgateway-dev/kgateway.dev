@@ -6,7 +6,7 @@ weight: 10
 
 Create an HTTPS listener on your API gateway. Then, your API gateway listens for secured HTTPS traffic on the specified port and hostname that you configure. 
 
-When HTTPS or TLS listeners share a port, the listener with the most specific matching hostname owns each hostname. For example, an `a.example.com` listener owns `a.example.com`, not a `*.example.com` listener. If a client reaches a broader HTTPS listener but sends a `Host` header for a more specific listener, the broader listener returns `421 Misdirected Request`. Configure clients to send Server Name Indication (SNI) that matches the `Host` header, or attach the route to the listener that owns the hostname.
+When HTTPS or TLS listeners share a port, the listener with the most specific matching hostname owns each hostname. For example, an `a.example.com` listener owns `a.example.com`, not a `*.example.com` listener. If a client connects with Server Name Indication (SNI) for a broader HTTPS listener but sends a `Host` header for a more specific listener, the broader listener returns `421 Misdirected Request`. If the port has a listener without a hostname, clients that send no SNI reach that listener and get the same response for the hostnames of the other listeners. To serve a hostname, attach the route to the listener that owns the hostname. Then configure clients to send SNI that matches the `Host` header.
 
 ## Before you begin
 
