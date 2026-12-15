@@ -211,7 +211,7 @@ params:
     rootNote: >-
       AI coding assistants can install the `kgateway-oss-kubernetes` skill for
       kgateway with Envoy on Kubernetes, with
-      `npx skills add https://github.com/solo-io/doc-examples --skill kgateway-oss-kubernetes`.
+      `npx skills add https://github.com/solo-io/doc-examples --skill kgateway-oss-kubernetes --project -y`.
       For Solo Enterprise for kgateway, use the `kgateway-enterprise-kubernetes` skill instead.
       [Install guide](https://kgateway.dev/docs/envoy/latest/ai-assistant/).
 
