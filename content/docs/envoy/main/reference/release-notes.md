@@ -31,7 +31,7 @@ For more information, see [ListenerPolicy certificate validation]({{< link-hextr
 
 Backend certificate verification for BackendConfigPolicy is stricter. Review your policies before you upgrade, because some existing policies stop working.
 
-* `insecureSkipVerify` accepts only `true`. To verify the backend certificate, remove the field and set a trust source, such as `wellKnownCACertificates: System`. Existing policies with `insecureSkipVerify: false` now verify the backend certificate against the system CA certificates. If the backend certificate is not signed by a publicly trusted CA, the connection fails.
+* `insecureSkipVerify` accepts only `true`. To verify the backend certificate, replace `insecureSkipVerify: false` with a trust source, such as `wellKnownCACertificates: System`. Removing `insecureSkipVerify` without adding another trust source is rejected because every `tls` block must set exactly one of `secretRef`, `files`, `wellKnownCACertificates`, or `insecureSkipVerify: true`. Existing policies with `insecureSkipVerify: false` now verify the backend certificate against the system CA certificates. If the backend certificate is not signed by a publicly trusted CA, the connection fails.
 * `wellKnownCACertificates` accepts only `System`. Existing policies with another value report `Accepted=False`. The routes that use them are replaced.
 * With `wellKnownCACertificates: System` and `sni` set, the backend certificate must be valid for the `sni` hostname. Before, only the certificate chain was checked. To check against other names, set `verifySubjectAltNames`.
 
@@ -51,7 +51,32 @@ The proxy Helm chart now also quotes the `spec.kube.stats.matcher` patterns, `sp
 
 For more information, see [Filter stats]({{< link-hextra path="/observability/gateway-metrics/#filter-stats" >}}).
 
+#### Shared listener hostnames are isolated by the most specific match {#v26-shared-listener-hostnames-are-isolated-by-the-most-specific-match}
+
+When HTTPS or TLS listeners share a port, each hostname now belongs to the listener with the most specific matching hostname. Traffic that a broader listener served before can now get one of the following results:
+
+* An HTTPS listener returns `421 Misdirected Request` for the hostname of a more specific listener on the port. Clients that send no SNI reach the listener without a hostname, which now returns this response for the hostnames of the other listeners. So does a load balancer that connects with a fixed SNI and forwards other `Host` headers.
+* Connections are closed for the hostname of an HTTPS listener whose certificate or client CA cannot be loaded. Before, a wildcard listener or a listener without a hostname served these connections with its own certificate and without client certificate validation.
+* Connections are closed for the hostname of a TLS listener that has no working TLSRoute. Create the TLSRoute together with the listener.
+* A TLSRoute on a broader listener that lists the hostname of a more specific listener reports the `kgateway.dev/Programmed` condition as `False` with reason `Conflicted`. The route keeps serving its other hostnames.
+
+On a port that several HTTP listeners share, a virtual host now always uses the policies of the listener that owns its hostname. Before, a hostname with a one-character first label, such as `a.example.com`, could get the policies of a `*.example.com` listener that was declared first.
+
+Before you upgrade, check that every HTTPS listener reports `Programmed=True`. Attach routes to the listener that owns each hostname. Then configure clients to send Server Name Indication (SNI) that matches the `Host` header.
+
+For more information, see [HTTPS listeners]({{< link-hextra path="/setup/listeners/https/" >}}).
+
+#### TrafficPolicy external auth body settings no longer accept `packAsBytes` {#v26-extauth-packasbytes-removed}
+
+The `packAsBytes` field is removed from the TrafficPolicy `extAuth.withRequestBody` settings. Envoy never applied the TrafficPolicy setting to a route. To send the request body to the external authorization service as raw bytes, set `packAsBytes` in the GatewayExtension `extAuth.withRequestBody` settings instead. Before you upgrade, remove `packAsBytes` from your TrafficPolicies. Clients that use strict field validation, such as `kubectl` by default, reject a TrafficPolicy that still sets the field. Other clients drop the field with a warning.
+
 ### 🌟 New features {#v26-new-features}
+
+#### Opt out of external auth body buffering per route {#v26-extauth-body-buffering-opt-out}
+
+You can now set `extAuth.withRequestBody.disable` in a TrafficPolicy to turn off the request body buffering that an external auth GatewayExtension enables. External authorization still runs on the route. The external authorization service receives the request headers without the body. The GatewayExtension `maxRequestBytes` limit does not apply to the route. Use the setting for routes that carry large or streaming request bodies.
+
+For more information, see [Opt out of external auth body buffering for one route]({{< link-hextra path="/traffic-management/buffering/#extauth-body-buffering-opt-out" >}}).
 
 #### Warn when controller memory tuning lacks a container memory limit {#v26-controller-memory-limit-warning}
 
@@ -70,6 +95,10 @@ You can now customize the span names of downstream and upstream traces that the 
 #### OTLP/HTTP export for access logs and traces {#v26-otlp-http-export-for-listenerpolicy-telemetry}
 
 You can now export OpenTelemetry traces and access logs over OTLP/HTTP by setting the `httpService` field in your ListenerPolicy resource. Use `httpService.backendRef` to point to a Kubernetes Service or static {{< reuse "kgw-docs/snippets/backend.md" >}}, and optionally set `path`, `timeout`, or `requestHeadersToAdd`. Access logs also require `logName`. For more information, see [Tracing]({{< link-hextra path="/observability/tracing/#otlp-http-tracing" >}}) and [Access logging]({{< link-hextra path="/security/access-logging/#otlp-http-access-logs" >}}).
+
+#### Cross-namespace Secrets for BackendConfigPolicy TLS {#v26-cross-namespace-secrets-for-backendconfigpolicy-tls}
+
+You can now set `namespace` in the BackendConfigPolicy `tls.secretRef` field to use a Secret in a different namespace. Create a ReferenceGrant in the Secret namespace to allow BackendConfigPolicy resources from the policy namespace to reference the Secret. For more information, see [Backend TLS]({{< link-hextra path="/security/backend-tls/#create-backend-tls-policy" >}}).
 
 
 

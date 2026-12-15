@@ -29,15 +29,11 @@
 - title: Canary releases with kgateway, Argo Rollouts & the Gateway API
   description: Explore how to conduct a canary release with kgateway using Argo RollOuts and the Gateway API plugin
   href: https://www.solo.io/resources/lab/canary-releases-with-argo-rollouts-kgateway?web&utm_source=organic&utm_medium=FY26&utm_campaign=WW_GEN_LAB_kgateway.dev&utm_content=community
-  
+
 - title: Route Delegation in kgateway
   description: Explore route delegation in kgateway to enable multi-tenancy, self-service routing, and extended Kubernetes Gateway API capabilities
   href: https://www.solo.io/resources/lab/route-delegation-in-kgateway?web&utm_source=organic&utm_medium=FY26&utm_campaign=WW_GEN_LAB_kgateway.dev&utm_content=community
- 
-- title: Gateway API inference extensions with kgateway
-  description: Learn about the Gateway API Inference Extension in kgateway to enable intelligent AI request routing using Kubernetes-native resources and open source tools
-  href: https://www.solo.io/resources/lab/kgateway-lab-gateway-api-inference-extensions-with-kgateway?web&utm_source=organic&utm_medium=FY26&utm_campaign=WW_GEN_LAB_kgateway.dev&utm_content=community
-  
+
 - title: Kgateway as a waypoint
   description: Learn how to use kgateway as a waypoint with Istio's ambient mode to manage east-west traffic between workloads
   href: https://www.solo.io/resources/lab/kgateway-lab-kgateway-as-a-waypoint?&utm_source=website&utm_medium=lab
@@ -45,4 +41,3 @@
 - title: Integrating kgateway with Istio at ingress
   description: Explore how to integrate kgateway's ingress gateway with Ambient Mesh to enable automatic mTLS between ingress gateway and backend workloads
   href: https://www.solo.io/resources/lab/kgateway-lab-integrating-kgateway-with-istio-at-ingress?&utm_source=website&utm_medium=lab
-  
