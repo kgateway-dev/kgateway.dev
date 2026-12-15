@@ -51,6 +51,21 @@ The proxy Helm chart now also quotes the `spec.kube.stats.matcher` patterns, `sp
 
 For more information, see [Filter stats]({{< link-hextra path="/observability/gateway-metrics/#filter-stats" >}}).
 
+#### Shared listener hostnames are isolated by the most specific match {#v26-shared-listener-hostnames-are-isolated-by-the-most-specific-match}
+
+When HTTPS or TLS listeners share a port, each hostname now belongs to the listener with the most specific matching hostname. Traffic that a broader listener served before can now get one of the following results:
+
+* An HTTPS listener returns `421 Misdirected Request` for the hostname of a more specific listener on the port. Clients that send no SNI reach the listener without a hostname, which now returns this response for the hostnames of the other listeners. So does a load balancer that connects with a fixed SNI and forwards other `Host` headers.
+* Connections are closed for the hostname of an HTTPS listener whose certificate or client CA cannot be loaded. Before, a wildcard listener or a listener without a hostname served these connections with its own certificate and without client certificate validation.
+* Connections are closed for the hostname of a TLS listener that has no working TLSRoute. Create the TLSRoute together with the listener.
+* A TLSRoute on a broader listener that lists the hostname of a more specific listener reports the `kgateway.dev/Programmed` condition as `False` with reason `Conflicted`. The route keeps serving its other hostnames.
+
+On a port that several HTTP listeners share, a virtual host now always uses the policies of the listener that owns its hostname. Before, a hostname with a one-character first label, such as `a.example.com`, could get the policies of a `*.example.com` listener that was declared first.
+
+Before you upgrade, check that every HTTPS listener reports `Programmed=True`. Attach routes to the listener that owns each hostname. Then configure clients to send Server Name Indication (SNI) that matches the `Host` header.
+
+For more information, see [HTTPS listeners]({{< link-hextra path="/setup/listeners/https/" >}}).
+
 ### 🌟 New features {#v26-new-features}
 
 #### Warn when controller memory tuning lacks a container memory limit {#v26-controller-memory-limit-warning}
