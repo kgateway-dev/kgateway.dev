@@ -73,7 +73,7 @@ You can now export OpenTelemetry traces and access logs over OTLP/HTTP by settin
 
 #### Cross-namespace Secrets for BackendConfigPolicy TLS {#v26-cross-namespace-secrets-for-backendconfigpolicy-tls}
 
-BackendConfigPolicy `tls.secretRef` can now set `namespace` to use a Secret in a different namespace. Create a ReferenceGrant in the Secret namespace to allow BackendConfigPolicy resources from the policy namespace to reference the Secret.
+You can now set `namespace` in the BackendConfigPolicy `tls.secretRef` field to use a Secret in a different namespace. Create a ReferenceGrant in the Secret namespace to allow BackendConfigPolicy resources from the policy namespace to reference the Secret. For more information, see [Backend TLS]({{< link-hextra path="/security/backend-tls/#create-backend-tls-policy" >}}).
 
 
 
