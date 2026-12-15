@@ -66,7 +66,17 @@ Before you upgrade, check that every HTTPS listener reports `Programmed=True`. A
 
 For more information, see [HTTPS listeners]({{< link-hextra path="/setup/listeners/https/" >}}).
 
+#### TrafficPolicy external auth body settings no longer accept `packAsBytes` {#v26-extauth-packasbytes-removed}
+
+The `packAsBytes` field is removed from the TrafficPolicy `extAuth.withRequestBody` settings. Envoy never applied the TrafficPolicy setting to a route. To send the request body to the external authorization service as raw bytes, set `packAsBytes` in the GatewayExtension `extAuth.withRequestBody` settings instead. Before you upgrade, remove `packAsBytes` from your TrafficPolicies. Clients that use strict field validation, such as `kubectl` by default, reject a TrafficPolicy that still sets the field. Other clients drop the field with a warning.
+
 ### 🌟 New features {#v26-new-features}
+
+#### Opt out of external auth body buffering per route {#v26-extauth-body-buffering-opt-out}
+
+You can now set `extAuth.withRequestBody.disable` in a TrafficPolicy to turn off the request body buffering that an external auth GatewayExtension enables. External authorization still runs on the route. The external authorization service receives the request headers without the body. The GatewayExtension `maxRequestBytes` limit does not apply to the route. Use the setting for routes that carry large or streaming request bodies.
+
+For more information, see [Opt out of external auth body buffering for one route]({{< link-hextra path="/traffic-management/buffering/#extauth-body-buffering-opt-out" >}}).
 
 #### Warn when controller memory tuning lacks a container memory limit {#v26-controller-memory-limit-warning}
 
