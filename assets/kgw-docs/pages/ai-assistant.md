@@ -19,17 +19,17 @@ The skill contains instructions for your assistant. Installing it does not insta
 
 Install the skill from the public Solo doc examples repository, then check that your assistant loads it.
 
-1. From your project directory, install the skill with the [skills installer](https://github.com/vercel-labs/skills). The commands install the skill into the current project. To install the skill for your user in all projects instead, add `-g`.
+1. From your project directory, install the skill with the [skills installer](https://github.com/vercel-labs/skills). The commands install the skill into the current project, and the `-y` flag skips the installer's confirmation prompts. To install the skill for your user in all projects instead, add `-g`.
 
    {{< tabs >}}
    {{% tab name="Claude Code" %}}
    ```sh
-   npx skills add https://github.com/solo-io/doc-examples --skill kgateway-oss-kubernetes --agent claude-code
+   npx skills add https://github.com/solo-io/doc-examples --skill kgateway-oss-kubernetes --agent claude-code -y
    ```
    {{% /tab %}}
    {{% tab name="Codex CLI" %}}
    ```sh
-   npx skills add https://github.com/solo-io/doc-examples --skill kgateway-oss-kubernetes --agent codex
+   npx skills add https://github.com/solo-io/doc-examples --skill kgateway-oss-kubernetes --agent codex -y
    ```
    {{% /tab %}}
    {{% tab name="Other assistants" %}}
