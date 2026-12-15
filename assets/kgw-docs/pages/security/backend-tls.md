@@ -137,7 +137,7 @@ Create a TLS policy for the NGINX workload. You can use the Gateway API BackendT
    | `tls.secretRef` | The Kubernetes Secret that has the public CA certificate for the NGINX server in the `ca.crt` key. If the Secret has no `ca.crt` key, the gateway proxy originates TLS but does not verify the backend certificate.{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}} Omit `namespace` to use a Secret in the BackendConfigPolicy namespace. To use a Secret in another namespace, set `tls.secretRef.namespace` to the Secret namespace and create a ReferenceGrant in the Secret namespace.{{< /version >}} |
 
 {{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
-3. Optionally, reference a CA Secret in a shared namespace instead of the policy namespace. For example, you might keep CA bundles in one namespace instead of copying the Secret into every namespace that has a BackendConfigPolicy.
+3. Optional: Reference a CA Secret in a shared namespace instead of the policy namespace. For example, you might keep CA bundles in one namespace instead of copying the Secret into every namespace that has a BackendConfigPolicy.
    1. Create the `shared-secrets` namespace and copy the `ca` Secret into `shared-secrets`.
       ```sh
       kubectl create namespace shared-secrets
