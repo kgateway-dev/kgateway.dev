@@ -134,7 +134,53 @@ Create a TLS policy for the NGINX workload. You can use the Gateway API BackendT
    |---------|-------------|
    | `targetRefs` | The service that you want the Gateway to originate a TLS connection to, such as the NGINX server. <br><br>**Agentgateway proxies**: Even if you use a Backend for selector-based destinations, you still need to target the backing Service and the `sectionName` of the port that you want the policy to apply to.  |
    | `tls.sni` | The Server Name Indication (SNI) hostname that matches the NGINX server certificate. The SNI is used during the TLS handshake to specify which certificate the server should present. |
-   | `tls.secretRef` | The Kubernetes Secret that has the public CA certificate for the NGINX server in the `ca.crt` key. If the Secret has no `ca.crt` key, the gateway proxy originates TLS but does not verify the backend certificate. |
+   | `tls.secretRef` | The Kubernetes Secret that has the public CA certificate for the NGINX server in the `ca.crt` key. If the Secret has no `ca.crt` key, the gateway proxy originates TLS but does not verify the backend certificate.{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}} Omit `namespace` to use a Secret in the BackendConfigPolicy namespace. To use a Secret in another namespace, set `tls.secretRef.namespace` to the Secret namespace and create a ReferenceGrant in the Secret namespace.{{< /version >}} |
+
+{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
+3. Optional: Reference a CA Secret in a shared namespace instead of the policy namespace. For example, you might keep CA bundles in one namespace instead of copying the Secret into every namespace that has a BackendConfigPolicy.
+   1. Create the `shared-secrets` namespace and copy the `ca` Secret into `shared-secrets`.
+      ```sh
+      kubectl create namespace shared-secrets
+      kubectl create secret generic ca -n shared-secrets \
+        --from-literal=ca.crt="$(kubectl get secret ca -n kgateway-base -o jsonpath='{.data.ca\.crt}' | base64 -d)"
+      ```
+   2. Update the BackendConfigPolicy to reference the Secret in the `shared-secrets` namespace. Then, create a ReferenceGrant in the `shared-secrets` namespace that lets BackendConfigPolicy resources in the `kgateway-base` namespace reference Secrets. Without the ReferenceGrant, the BackendConfigPolicy is rejected with a `missing reference grant` error in its status.
+      ```yaml
+      kubectl apply -f- <<EOF
+      apiVersion: gateway.kgateway.dev/v1alpha1
+      kind: BackendConfigPolicy
+      metadata:
+        namespace: kgateway-base
+        name: nginx-tls-policy
+        labels:
+          app: nginx
+      spec:
+        targetRefs:
+        - group: ""
+          kind: Service
+          name: nginx
+        tls:
+          sni: "example.com"
+          secretRef:
+            name: ca
+            namespace: shared-secrets
+      ---
+      apiVersion: gateway.networking.k8s.io/v1beta1
+      kind: ReferenceGrant
+      metadata:
+        name: allow-backendconfigpolicy-tls
+        namespace: shared-secrets
+      spec:
+        from:
+        - group: gateway.kgateway.dev
+          kind: BackendConfigPolicy
+          namespace: kgateway-base
+        to:
+        - group: ""
+          kind: Secret
+      EOF
+      ```
+{{< /version >}}
 
 {{% /tab %}}
 
@@ -567,6 +613,13 @@ For more information about the `appProtocol` setting, see [HTTP/2 upstream]({{< 
    ```sh
    kubectl -n kgateway-base delete backendconfigpolicy,secret,httproute -l app=nginx
    ```
+{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
+3. If you used a CA Secret in a shared namespace, delete the `shared-secrets` namespace. Deleting the namespace also deletes the copied Secret and the ReferenceGrant.
+
+   ```sh
+   kubectl delete namespace shared-secrets --ignore-not-found
+   ```
+{{< /version >}}
 {{% /tab %}}
 {{% tab name="BackendTLSPolicy" %}}
 1. Delete the NGINX server.

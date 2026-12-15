@@ -438,7 +438,8 @@ The following table shows which cross-namespace references are checked in each m
 | Gateway / <br>ListenerSet | `spec.listeners[].tls.frontendValidation.caCertificateRefs`, or `spec.default.clientCertificateValidation.caCertificateRefs` on a ListenerPolicy that targets the listener | Secret / ConfigMap | checked | checked | allowed |{{< /version >}}{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
 | Gateway / <br>ListenerSet | `spec.listeners[].tls.frontendValidation.caCertificateRefs` | Secret / ConfigMap | checked | checked | allowed |
 | ListenerPolicy | `spec.default.clientCertificateValidation.caCertificateRefs` | Secret / ConfigMap | checked | checked | allowed |{{< /version >}}
-| Gateway | `spec.backendTLS.clientCertificateRef` | Secret | checked | checked | allowed |
+| Gateway | `spec.backendTLS.clientCertificateRef` | Secret | checked | checked | allowed |{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
+| BackendConfigPolicy | `spec.tls.secretRef` | Secret | checked | checked | allowed |{{< /version >}}
 | GatewayExtension (ExtAuth, ExtProc, RateLimit) | `spec.<type>.grpcService.backendRef` | Service / Backend | checked | checked | allowed |
 | GatewayExtension | `spec.extAuth.httpService.backendRef` | Service / Backend | checked | checked | allowed |
 | GatewayExtension | `spec.oauth2.backendRef`{{< version exclude-if="2.1.x,2.2.x,2.3.x" >}} / <br>`spec.oauth2.jwt.jwksBackendRef`{{< /version >}} | Service / Backend | checked | checked | allowed |
