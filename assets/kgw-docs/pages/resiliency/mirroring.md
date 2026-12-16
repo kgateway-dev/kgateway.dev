@@ -76,7 +76,7 @@ To observe and analyze shadowed traffic, you can use a tool like [Open Diffy](ht
                - containerPort: 8080
            # Include curl container for e2e testing, allows sending traffic mediated by the proxy sidecar
            - name: curl
-             image: curlimages/curl:{{% version include-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}7.83.1{{% /version %}}{{% version exclude-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}8.23.0{{% /version %}}
+             image: curlimages/curl:{{% version include-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}7.83.1{{% /version %}}{{% version exclude-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}8.24.0{{% /version %}}
              resources:
                requests:
                  cpu: "100m"
