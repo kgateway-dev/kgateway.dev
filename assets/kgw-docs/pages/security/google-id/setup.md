@@ -9,19 +9,11 @@ When you finish, you choose an authentication flow:
 
 {{< reuse "kgw-docs/snippets/prereq.md" >}}
 
-1. A Google Cloud project with an OAuth 2.0 client ID. At minimum, set the following on the OAuth client:
-
-   | Setting | Value |
-   |---|---|
-   | **Application type** | Web application |
-   | **Authorized redirect URIs** | `https://www.example.com/oauth2/redirect` |
-
-   The redirect URI path is `/oauth2/redirect`, which is the default callback path that kgateway registers. You can override it with `redirectURI` in the `GatewayExtension` if needed.
-
+1. A Google Cloud project.
 2. A test user if your OAuth consent screen is in **Testing** mode. You add this user in [Add a test user](#add-test-user).
 
 > [!IMPORTANT]
-> The `Backend` resource must point to `oauth2.googleapis.com`, not `accounts.google.com`. The `accounts.google.com` host serves the browser login page. Token exchange and OIDC discovery use `oauth2.googleapis.com` and `www.googleapis.com`. If the `Backend` points to `accounts.google.com`, the token exchange fails.
+> Point the `Backend` resource at `oauth2.googleapis.com`, which is the host for Google's token exchange endpoint. The `accounts.google.com` host serves the browser login page, and Google serves its OIDC discovery document from `https://accounts.google.com/.well-known/openid-configuration`. The kgateway control plane fetches the discovery document directly with its own HTTP client; it does not use the `Backend` for discovery.
 
 ## Configure Google Identity
 
@@ -29,7 +21,7 @@ Create an OAuth client ID, configure the consent screen, and add a test user if 
 
 ### Create an OAuth client ID
 
-Kgateway is a server-side confidential client. It holds the client secret and performs the code exchange itself, so register it as a **Web application** rather than a **Desktop app** or a client type that cannot hold a secret.
+Register the gateway as a **Web application** rather than a **Desktop app** or a client type that cannot hold a secret. The gateway is a server-side confidential client that holds the client secret and performs the code exchange itself.
 
 1. Go to the [Google Cloud console](https://console.cloud.google.com/) and select your project.
 2. Go to **APIs & Services** > **Credentials**.
@@ -37,22 +29,21 @@ Kgateway is a server-side confidential client. It holds the client secret and pe
 4. For **Application type**, select **Web application**.
 5. Enter a **Name**, such as `kgateway-client`.
 6. Under **Authorized redirect URIs**, click **Add URI** and enter `https://www.example.com/oauth2/redirect`.
-7. Click **Create**.
 
-   
-   {{< reuse-image src="img/google-id/google-redirect.png" >}}
-
-### Copy the client ID and client secret
-
-1. In the **Clients** list, find your client. The **Client ID** column shows the ID with a copy button next to it. Copy the full client ID. The flow guides use this value for `YOUR_CLIENT_ID`.
-2. Click the client name to open it, or click the edit icon in the **Actions** column.
-3. Copy the **Client secret**. The flow guides use this value for `YOUR_CLIENT_SECRET`.
-
-   
    {{< reuse-image src="img/google-id/google-create-app.png" >}}
 
+7. Click **Create**. The **OAuth client created** dialog opens.
+
+   {{< reuse-image src="img/google-id/google-create-secret.png" >}}
+
+8. Copy the **Client ID** and **Client secret** from the dialog. The flow guides use these values for `YOUR_CLIENT_ID` and `YOUR_CLIENT_SECRET`.
+
    > [!NOTE]
-   > Google shows the client secret only once, right after you create it. If you lose it, add a new secret to the client and update the Kubernetes Secret. Then delete the old secret from the client.
+   > Google shows the client secret only in this dialog, right after you create the client. Copy it now. If you lose it, add a new secret to the client and update the Kubernetes Secret, then delete the old secret from the client.
+
+To view the client later, the **Clients** list shows the client ID and a copy button. The list does not show the client secret.
+
+{{< reuse-image src="img/google-id/google-clients-list.png" >}}
 
 ### Add a test user {#add-test-user}
 
@@ -92,7 +83,7 @@ EOF
 The port must be 443 because kgateway communicates with Google Identity over HTTPS.
 
 > [!NOTE]
-> This address is separate from the public Google URL that you configure on the GatewayExtension. The Backend provides the network path for token exchange and OIDC discovery. The browser does not need to reach it.
+> This address is separate from the public Google URL that you configure on the GatewayExtension. The Backend provides the network path for the token exchange and the JWKS key fetch. The browser does not need to reach it.
 
 ### Configure TLS for the Google Identity Backend {#configure-tls}
 
@@ -122,9 +113,8 @@ Google Identity is configured and the gateway can reach it. Now protect a route 
 
 {{< cards >}}
 {{< card link="../authorization-code" title="Authorization code flow" subtitle="Redirect browser users to Google Identity to log in, and store their tokens in session cookies." >}}
-{{< card link="../access-token" title="Access token validation" subtitle="Validate a JWT that an API client already holds, and reject requests without one." >}}
+{{< card link="../access-token" title="ID token validation" subtitle="Validate a Google Identity ID token that an API client already holds, and reject requests without a valid one." >}}
 {{< /cards >}}
-
 
 ## Cleanup {#cleanup}
 

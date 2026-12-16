@@ -1,4 +1,4 @@
-Protect a route by validating a token that the client already holds. Kgateway checks the token signature against Google Identity's signing keys. It rejects requests without a valid token instead of redirecting them to a login page. Use this flow for API clients that cannot follow browser redirects.
+Protect a route by validating a token that the client already holds. Kgateway checks the token signature against Google Identity's signing keys. It rejects requests without a valid token instead of redirecting them to a login page. Use this flow for API clients that cannot follow browser redirects. The browser login in [Verify](#verify) is only a convenient way to get an ID token for testing. In production, the API client gets its own Google ID token.
 
 ## Before you begin
 
@@ -7,7 +7,7 @@ Complete the [Google Identity setup]({{< link-hextra path="/security/oauth/googl
 This flow does not need the client secret in a Kubernetes Secret. The gateway does not exchange an authorization code. The flow also works over HTTP because it does not use cookies.
 
 > [!IMPORTANT]
-> Google Identity issues an **opaque access token** and a **JWT ID token**. Kgateway's JWT policy validates JWTs, so send the **ID token** (`IdToken-<suffix>` cookie) in the `Authorization: Bearer` header, not the access token (`AccessToken-<suffix>` cookie). The ID token's `aud` claim is your OAuth client ID, and its `iss` claim is `https://accounts.google.com`.
+> Google Identity issues an **opaque access token** and a **JWT ID token**. The JWT policy validates JWTs, so send the **ID token** (`IdToken-<suffix>` cookie) in the `Authorization: Bearer` header, not the access token (`AccessToken-<suffix>` cookie). The ID token's `aud` claim is your OAuth client ID, and its `iss` claim is `https://accounts.google.com`.
 
 ## Configure access token validation
 
@@ -138,6 +138,12 @@ Create a `GatewayExtension` to configure token validation. Then create a `Traffi
         "iss": "https://accounts.google.com",
         "aud": "YOUR_CLIENT_ID"
       }
+      ```
+
+   4. Remove the OAuth2 policy so that only the JWT policy applies to the route.
+
+      ```sh
+      kubectl delete {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} google-oauth2-policy -n httpbin --ignore-not-found
       ```
 
 3. Send a request with the token in the `Authorization` header.

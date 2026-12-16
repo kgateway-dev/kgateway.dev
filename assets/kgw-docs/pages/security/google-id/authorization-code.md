@@ -37,7 +37,6 @@ Create the Kubernetes Secret that holds the Google client secret, a `GatewayExte
        issuerURI: https://accounts.google.com
        authorizationEndpoint: https://accounts.google.com/o/oauth2/v2/auth
        tokenEndpoint: https://oauth2.googleapis.com/token
-       endSessionEndpoint: https://oauth2.googleapis.com/revoke
        redirectURI: https://www.example.com/oauth2/redirect
        scopes:
          - openid
@@ -55,18 +54,20 @@ Create the Kubernetes Secret that holds the Google client secret, a `GatewayExte
    | Field | Description |
    |---|---|
    | `backendRef` | Points to the `Backend` from [Google Identity setup]({{< link-hextra path="/security/oauth/google-id/setup/#create-backend" >}}). Kgateway uses it to reach Google Identity for the token exchange. |
-   | `issuerURI` | Triggers OIDC discovery of the endpoints. Because this example sets `authorizationEndpoint`, `tokenEndpoint`, and `endSessionEndpoint` explicitly, the explicit values win and kgateway skips discovery. |
+   | `issuerURI` | The control plane fetches the discovery document from `https://accounts.google.com/.well-known/openid-configuration`. Explicit values for `authorizationEndpoint` and `tokenEndpoint` take precedence over the discovered values. |
    | `authorizationEndpoint` | The Google endpoint that the gateway redirects browser users to for login. |
    | `tokenEndpoint` | The Google endpoint that the gateway calls to exchange the authorization code for tokens. |
    | `redirectURI` | The callback URL that kgateway sends to Google as the `redirect_uri` parameter. This value must exactly match the redirect URI in your OAuth client. |
    | `scopes` | Must include `openid` for OIDC. `email` and `profile` add the user's email and name to the ID token. |
-   | `endSessionEndpoint` | Handles single logout. When a user goes to `/logout`, kgateway clears the session cookies and sends the browser to this URL so that Google ends the session too. |
    | `clientSecretRef.name` | Must match the Secret name from the previous step. Kgateway reads the `client-secret` key inside that Secret. |
+
+   > [!NOTE]
+   > Google Identity does not support OIDC RP-initiated logout. When a user goes to /logout, kgateway clears only the session cookies and does not redirect to Google.
 
 3. Create a {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} that references the extension by name.
 
    > [!WARNING]
-   > The OAuth2 filter does not protect against CSRF attacks on routes with cached authentication cookies. Pair it with a `CSRFPolicy` on the same route.
+   > The OAuth2 filter does not protect against CSRF attacks on routes with cached authentication cookies. Pair it with [CSRF protection]({{< link-hextra path="/security/csrf/" >}}) on the same route.
 
    ```yaml
    kubectl apply -f- <<EOF
@@ -86,6 +87,9 @@ Create the Kubernetes Secret that holds the Google client secret, a `GatewayExte
          namespace: {{< reuse "kgw-docs/snippets/namespace.md" >}}
    EOF
    ```
+
+   > [!NOTE]
+   > If the HTTPRoute uses a `PathPrefix` or `Exact` match, the route must also match the OAuth2 callback path in `redirectURI` (`/oauth2/redirect`). Otherwise, the redirect back from Google returns a 404 error.
 
 4. Verify that the policy is attached to the route.
 
