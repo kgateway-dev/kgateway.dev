@@ -13,7 +13,7 @@ Steps to install:
 
    ```yaml
    helm upgrade --install loki loki \
-   --repo https://grafana.github.io/helm-charts \
+   --repo {{% version include-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}https://grafana.github.io/helm-charts{{% /version %}}{{% version exclude-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}https://grafana-community.github.io/helm-charts{{% /version %}} \
    --version {{< reuse "kgw-docs/versions/otel-stack-loki.md" >}} \
    --namespace telemetry \
    --create-namespace \
@@ -37,9 +37,9 @@ Steps to install:
        allow_structured_metadata: true
    singleBinary:
      replicas: 1
-   minio:
+   {{% version include-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}minio:
      enabled: false
-   gateway:
+   {{% /version %}}gateway:
      enabled: false
    test:
      enabled: false
@@ -78,9 +78,9 @@ Steps to install:
      replicas: 0
    indexGateway:
      replicas: 0
-   bloomCompactor:
+   {{% version include-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}bloomCompactor:
      replicas: 0
-   bloomGateway:
+   {{% /version %}}bloomGateway:
      replicas: 0
    EOF
    ```
@@ -89,7 +89,7 @@ Steps to install:
 
    ```yaml
    helm upgrade --install tempo tempo \
-   --repo https://grafana.github.io/helm-charts \
+   --repo {{% version include-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}https://grafana.github.io/helm-charts{{% /version %}}{{% version exclude-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}https://grafana-community.github.io/helm-charts{{% /version %}} \
    --version {{< reuse "kgw-docs/versions/otel-stack-tempo.md" >}} \
    --namespace telemetry \
    --create-namespace \
@@ -115,8 +115,6 @@ Steps to install:
    ```console
    NAME                   READY   STATUS    RESTARTS   AGE
    loki-0                 2/2     Running   0          3m45s
-   loki-chunks-cache-0    2/2     Running   0          3m45s
-   loki-results-cache-0   2/2     Running   0          3m45s
    tempo-0                1/1     Running   0          2m10s
    ```
 
