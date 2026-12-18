@@ -133,6 +133,7 @@ Now that you have {{< reuse "/kgw-docs/snippets/kgateway.md" >}} set up and runn
 - Add routing capabilities to your httpbin route by using the [Traffic management](../../traffic-management) guides. 
 - Explore ways to make your routes more resilient by using the [Resiliency](../../resiliency) guides. 
 - Secure your routes with external authentication and rate limiting policies by using the [Security](../../security) guides.
+{{< version exclude-if="2.1.x,2.2.x" >}}- Before you use {{< reuse "kgw-docs/snippets/kgateway.md" >}} in production, review the [ReferenceGrant enforcement modes]({{< link-hextra path="/install/advanced/#referencegrant-enforcement-modes" >}}). By default, {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} resources can reference GatewayExtensions in other namespaces without a ReferenceGrant. To require ReferenceGrants for all cross-namespace references, use `STRICT` mode.{{< /version >}}
 
 ## Cleanup
 

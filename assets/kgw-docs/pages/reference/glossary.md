@@ -155,7 +155,7 @@ A data plane process (Envoy or agentgateway) that receives, processes, and forwa
 Controls how many requests can reach your services over time. Often implemented via Gateway Extensions using Envoy rate-limit services.
 
 ### ReferenceGrant
-A Gateway API resource that controls cross-namespace references.
+A Gateway API resource that controls cross-namespace references.{{< version exclude-if="2.1.x,2.2.x" >}} To set how strictly {{< reuse "kgw-docs/snippets/kgateway.md" >}} enforces ReferenceGrants, see [ReferenceGrant enforcement modes]({{< link-hextra path="/install/advanced/#referencegrant-enforcement-modes" >}}).{{< /version >}}
 
 🔗 *See official documentation*: https://gateway-api.sigs.k8s.io/reference/api-spec/#referencegrant
 
