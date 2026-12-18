@@ -40,7 +40,7 @@ If traffic matches the conditions that are defined in the HTTPRoute, the Gateway
 A [ReferenceGrant](https://gateway-api.sigs.k8s.io/reference/api-types/referencegrant/) allows a Kubernetes Gateway API resource, such as an HTTPRoute, to reference resources that exist in other namespaces. For example, if you create an HTTPRoute resource in `namespace1`, but the Kubernetes Service or Backend that you want to route to is in `namespace2`, you must create a ReferenceGrant to allow communication between these resources.
 
 {{< version exclude-if="2.1.x,2.2.x" >}}
-You can configure how strictly {{< reuse "kgw-docs/snippets/kgateway.md" >}} enforces ReferenceGrants. For example, `STRICT` mode also requires a ReferenceGrant when a {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} references a GatewayExtension in another namespace. For more information, see [ReferenceGrant enforcement modes]({{< link-hextra path="/install/advanced/#referencegrant-enforcement-modes" >}}).
+You can configure how strictly {{< reuse "kgw-docs/snippets/kgateway.md" >}} enforces ReferenceGrants. For example, `STRICT` mode also requires a ReferenceGrant when {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} resources reference GatewayExtensions in other namespaces. For more information, see [ReferenceGrant enforcement modes]({{< link-hextra path="/install/advanced/#referencegrant-enforcement-modes" >}}).
 {{< /version >}}
 
 ## Kgateway resources {#kgateway}
