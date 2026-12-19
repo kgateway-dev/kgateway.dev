@@ -1,7 +1,7 @@
 ---
 title: "Kgateway (Envoy)"
 weight: 1
-description:
+description: Documentation for kgateway, the Envoy-based API gateway. Select a version to get started.
 layout: landing
 disableCards: true
 ---
