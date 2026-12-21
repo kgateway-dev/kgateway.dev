@@ -1,9 +1,9 @@
-Set up a Google Cloud project and OAuth client ID, register kgateway as an OAuth2 client, and give the gateway a network path to reach Google Identity. Every Google Identity guide in this section starts here.
+Every Google Identity guide in this section starts here.
 
 When you finish, you choose an authentication flow:
 
 * [Authorization code flow]({{< link-hextra path="/security/oauth/google-id/authorization-code/" >}}) for browser traffic.
-* [Access token validation]({{< link-hextra path="/security/oauth/google-id/access-token/" >}}) for API clients that already hold a token.
+* [ID token validation]({{< link-hextra path="/security/oauth/google-id/access-token/" >}}) for API clients that already hold a token.
 
 ## Before you begin
 

@@ -9,7 +9,7 @@ This flow does not need the client secret in a Kubernetes Secret. The gateway do
 > [!IMPORTANT]
 > Google Identity issues an **opaque access token** and a **JWT ID token**. The JWT policy validates JWTs, so send the **ID token** (`IdToken-<suffix>` cookie) in the `Authorization: Bearer` header, not the access token (`AccessToken-<suffix>` cookie). The ID token's `aud` claim is your OAuth client ID, and its `iss` claim is `https://accounts.google.com`.
 
-## Configure access token validation
+## Configure ID token validation
 
 Create a `GatewayExtension` to configure token validation. Then create a `TrafficPolicy` to enforce validation on a route.
 
@@ -88,34 +88,7 @@ Create a `GatewayExtension` to configure token validation. Then create a `Traffi
 
 ## Verify {#verify}
 
-1. Verify that a request without a token is rejected.
-
-   {{< tabs >}}
-   {{% tab name="Cloud Provider LoadBalancer" %}}
-
-   ```sh
-   curl -vi "http://$INGRESS_GW_ADDRESS:8080/headers" -H "host: www.example.com"
-   ```
-
-   {{% /tab %}}
-   {{% tab name="Port-forward for local testing" %}}
-
-   ```sh
-   curl -vi "http://localhost:8080/headers" -H "host: www.example.com"
-   ```
-
-   {{% /tab %}}
-   {{< /tabs >}}
-
-   Example output:
-
-   ```text
-   < HTTP/1.1 401 Unauthorized
-   ```
-
-   If you get `200 OK`, the JWT policy is not attached to the route. Check the policy attachment step and confirm that the HTTPRoute name matches.
-
-2. Obtain an ID token from Google Identity. The JWT policy validates the signature, issuer, and audience of the token that you present.
+1. Obtain an ID token from Google Identity. The JWT policy validates the signature, issuer, and audience of the token that you present.
 
    1. Complete the [authorization code flow]({{< link-hextra path="/security/oauth/google-id/authorization-code/" >}}) in a browser.
 
@@ -145,6 +118,33 @@ Create a `GatewayExtension` to configure token validation. Then create a `Traffi
       ```sh
       kubectl delete {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} google-oauth2-policy -n httpbin --ignore-not-found
       ```
+
+2. Verify that a request without a token is rejected.
+
+   {{< tabs >}}
+   {{% tab name="Cloud Provider LoadBalancer" %}}
+
+   ```sh
+   curl -vi "http://$INGRESS_GW_ADDRESS:8080/headers" -H "host: www.example.com"
+   ```
+
+   {{% /tab %}}
+   {{% tab name="Port-forward for local testing" %}}
+
+   ```sh
+   curl -vi "http://localhost:8080/headers" -H "host: www.example.com"
+   ```
+
+   {{% /tab %}}
+   {{< /tabs >}}
+
+   Example output:
+
+   ```text
+   < HTTP/1.1 401 Unauthorized
+   ```
+
+   If you get `200 OK`, the JWT policy is not attached to the route. Check the policy attachment step and confirm that the HTTPRoute name matches.
 
 3. Send a request with the token in the `Authorization` header.
 
