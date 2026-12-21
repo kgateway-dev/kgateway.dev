@@ -151,6 +151,10 @@ If you build on kgateway as a Go library, the following functions are also remov
 * `metrics.StartResourceStatusSync`
 * `metrics.EndResourceStatusSync`
 
+#### Shared-port listeners now own only their most specific hostnames {#v25-shared-port-listeners-now-own-only-their-most-specific-hostnames}
+
+HTTPS and TLS listeners that share a port now give each hostname to the most specific listener that covers it. Traffic that a wildcard or hostname-less listener previously served for another listener's hostname can now get `421 Misdirected Request`, a closed connection, or `Programmed=False` with reason `Conflicted`; attach routes and valid TLS configuration to the listener that owns the hostname. For more information, see [Hostname ownership on a shared port]({{< link-hextra path="/setup/listeners/sni/#hostname-ownership" >}}).
+
 ### 🌟 New features {#v25-new-features}
 
 #### Preserve request paths {#v25-preserve-request-paths}
