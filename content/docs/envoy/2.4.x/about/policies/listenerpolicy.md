@@ -91,6 +91,8 @@ spec:
         perConnectionBufferLimitBytes: 1024
 ```
 
+Within one ListenerPolicy resource, a `spec.perPort` entry replaces that resource's `spec.default` settings for the matching port. Other ListenerPolicy or HTTPListenerPolicy resources that also apply to the port can still contribute default settings. If those policies set the same field, policy precedence selects only one value.
+
 ## Conflicting policies
 
 If you create multiple ListenerPolicy resources that define the same type of top-level policy, and attach them to the same gateway by using the `targetRefs` option, only the ListenerPolicy that was first created is enforced. Any subsequent ListenerPolicy resources are ignored.
