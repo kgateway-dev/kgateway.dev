@@ -151,6 +151,10 @@ If you build on kgateway as a Go library, the following functions are also remov
 * `metrics.StartResourceStatusSync`
 * `metrics.EndResourceStatusSync`
 
+#### BackendConfigPolicy requires a usable TLS trust source {#v25-backendconfigpolicy-requires-a-usable-tls-trust-source}
+
+`BackendConfigPolicy` TLS settings now require exactly one trust source. To verify a backend with the system CA certificates, set `tls.wellKnownCACertificates: System`; to skip backend certificate verification, set `tls.insecureSkipVerify: true`. Existing policies with `tls.insecureSkipVerify: false` are validated against the system CA certificates, and `System` is the only accepted `tls.wellKnownCACertificates` value.
+
 ### 🌟 New features {#v25-new-features}
 
 #### Preserve request paths {#v25-preserve-request-paths}

@@ -54,6 +54,10 @@ The Kubernetes Gateway API dependency is updated to support version 1.6.1. This 
 
 Route programming issues, such as conflicts, dropped routes, and replaced routes, are now surfaced on the new `kgateway.dev/Programmed` condition instead of the `Accepted` condition. The `Accepted` condition now only shows whether the route is semantically valid. If you have tooling or automation that checks the `Accepted` condition to detect route programming failures, update it to check `kgateway.dev/Programmed` instead.
 
+#### BackendConfigPolicy requires a usable TLS trust source {#v24-backendconfigpolicy-requires-a-usable-tls-trust-source}
+
+`BackendConfigPolicy` TLS settings now require exactly one trust source. To verify a backend with the system CA certificates, set `tls.wellKnownCACertificates: System`; to skip backend certificate verification, set `tls.insecureSkipVerify: true`. Existing policies with `tls.insecureSkipVerify: false` are validated against the system CA certificates, and `System` is the only accepted `tls.wellKnownCACertificates` value.
+
 ### 🌟 New features {#v24-new-features}
 
 #### Gateway API conformance {#v24-gateway-api-conformance}
