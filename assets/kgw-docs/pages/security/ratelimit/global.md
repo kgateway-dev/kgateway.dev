@@ -221,7 +221,7 @@ Create a GatewayExtension resource that points to your Rate Limit Service.
 
 ## Step 4: Create a {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} {#traffic-policy}
 
-Create a {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} resource that applies rate limits to your routes. Note that the {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} must be in the same namespace as the GatewayExtension to select it.
+Create a {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} resource that applies rate limits to your routes. The example creates the {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} in the same namespace as the GatewayExtension. To select a GatewayExtension in another namespace, set `extensionRef.namespace`.{{< version exclude-if="2.1.x,2.2.x" >}} In `STRICT` [ReferenceGrant enforcement mode]({{< link-hextra path="/install/advanced/#referencegrant-enforcement-modes" >}}), you must also create a ReferenceGrant in the namespace of the GatewayExtension that allows the {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}}.{{< /version >}}
 
 The {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} configures the descriptors that define the dimensions for rate limiting. Each descriptor consists of one or more entries that help categorize and count requests. The descriptor entries match on the descriptor keys that you defined previously in the Rate Limit Service.
 
