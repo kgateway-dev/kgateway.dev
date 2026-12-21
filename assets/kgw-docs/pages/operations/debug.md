@@ -181,9 +181,8 @@ As part of debugging, you might have noticed that your HTTPRoute or Gateway had 
    ```
 
 {{< version exclude-if="2.1.x,2.2.x" >}}
-4. Check the ReferenceGrant enforcement mode of the control plane. In `STRICT` mode, the {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} needs a ReferenceGrant to reference a GatewayExtension in another namespace. The ReferenceGrant must be in the namespace of the GatewayExtension. Without the ReferenceGrant, the policy is not accepted, and the policy status shows a `missing reference grant` message. To check the mode, see [ReferenceGrant enforcement modes]({{< link-hextra path="/install/advanced/#referencegrant-enforcement-modes" >}}).
+4. If the policy status shows a `missing reference grant` message, check the ReferenceGrant enforcement mode of the control plane. In `STRICT` mode, the {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} needs a ReferenceGrant to reference a GatewayExtension in another namespace. The ReferenceGrant must be in the namespace of the GatewayExtension. Without the ReferenceGrant, the policy is not accepted. To check the mode, see [Enable STRICT mode]({{< link-hextra path="/install/advanced/#set-referencegrant-mode" >}}).
 {{< /version >}}
-
 
 <!-- TODO: CLI
 ## Before you begin
