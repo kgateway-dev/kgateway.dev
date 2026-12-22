@@ -71,9 +71,9 @@ For more information, see [HTTPS listeners]({{< link-hextra path="/setup/listene
 
 Starting in v2.4.9, a BackendConfigPolicy no longer originates TLS without verifying the backend certificate unless you set `tls.insecureSkipVerify: true`. The following changes can affect existing policies:
 
-* The API server rejects `tls.insecureSkipVerify: false`. To verify the backend, remove the field and set a trust source, such as `tls.wellKnownCACertificates: System`. Existing policies with `tls.insecureSkipVerify: false` are now validated against the system CA certificates.
+* The API server rejects `tls.insecureSkipVerify: false`. To verify the backend, remove `tls.insecureSkipVerify` and set a trust source, such as `tls.wellKnownCACertificates: System`. Existing policies with `tls.insecureSkipVerify: false` are now validated against the system CA certificates.
 * The API server rejects a `tls.wellKnownCACertificates` value other than `System`. Existing policies with another value are reported as not accepted instead of skipping certificate verification.
-* When a policy validates against the system CA certificates without `tls.verifySubjectAltNames`, the backend certificate must now be valid for the `tls.sni` name. This check applies only when `tls.sni` is set. Dynamic forward proxy backends check the certificate against the host of each request instead.
+* When a policy sets `tls.sni` and validates against the system CA certificates without `tls.verifySubjectAltNames`, the backend certificate must now be valid for the `tls.sni` name. Dynamic forward proxy backends check the certificate against the host of each request instead.
 
 For more information, see [Backend TLS]({{< link-hextra path="/security/backend-tls/" >}}).
 
