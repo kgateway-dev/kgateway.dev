@@ -213,6 +213,26 @@ controller:
 
 The control plane writes the bind address into the gateway proxy's bootstrap configuration. After you change the setting, restart the gateway proxy pods to pick up the new bootstrap configuration.
 
+## Kubernetes API request timeouts {#kubernetes-api-request-timeouts}
+
+The controller cancels a Kubernetes API request that gets no response in time, so that a stuck request does not hang until the controller pod restarts.
+
+To change the timeouts, set the following environment variables on the controller.
+
+```yaml
+controller:
+  extraEnv:
+    ISTIO_KUBE_HEADER_TIMEOUT: "120s"
+    ISTIO_KUBE_REQUEST_TIMEOUT: "10m"
+```
+
+| Environment variable | Default | Description |
+| -- | -- | -- |
+| `ISTIO_KUBE_HEADER_TIMEOUT` | `90s` | How long the controller waits for the response headers of a Kubernetes API request. Keep this value higher than the `--request-timeout` of the Kubernetes API server, which is 60 seconds by default. |
+| `ISTIO_KUBE_REQUEST_TIMEOUT` | `15m` | How long a Kubernetes API request can take in total. This timeout applies only to requests that do not set their own deadline. |
+
+Each value is a Go duration string, such as `120s` or `10m`. Set a value to `0` to disable that timeout. If a value is not a valid duration, the controller logs a warning and uses the default.
+
 ## Controller admin server bind address
 
 The kgateway controller runs an admin and debug server on port 9095. By default, the server binds to `localhost` and is only accessible from within the pod.

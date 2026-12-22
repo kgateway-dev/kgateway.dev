@@ -177,9 +177,9 @@ controller:
 
 ## Kubernetes API request timeouts {#kubernetes-api-request-timeouts}
 
-By default, the controller waits 90 seconds for Kubernetes API response headers. For a Kubernetes API request that has no deadline, the controller waits 15 minutes.
+In version 2.4.9 and later, the controller cancels a Kubernetes API request that gets no response in time. Before 2.4.9, such a request could hang until the controller pod restarted.
 
-To change these timeouts, set the `ISTIO_KUBE_HEADER_TIMEOUT` or `ISTIO_KUBE_REQUEST_TIMEOUT` environment variables on the controller. Each value is a Go duration string, such as `120s` or `10m`. Set either value to `0` to disable that timeout.
+To change the timeouts, set the following environment variables on the controller.
 
 ```yaml
 controller:
@@ -188,6 +188,12 @@ controller:
     ISTIO_KUBE_REQUEST_TIMEOUT: "10m"
 ```
 
+| Environment variable | Default | Description |
+| -- | -- | -- |
+| `ISTIO_KUBE_HEADER_TIMEOUT` | `90s` | How long the controller waits for the response headers of a Kubernetes API request. Keep this value higher than the `--request-timeout` of the Kubernetes API server, which is 60 seconds by default. |
+| `ISTIO_KUBE_REQUEST_TIMEOUT` | `15m` | How long a Kubernetes API request can take in total. This timeout applies only to requests that do not set their own deadline. |
+
+Each value is a Go duration string, such as `120s` or `10m`. Set a value to `0` to disable that timeout. If a value is not a valid duration, the controller logs a warning and uses the default.
 
 ## Controller admin server bind address
 

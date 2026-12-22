@@ -730,10 +730,6 @@ Use {{< reuse "/kgw-docs/snippets/kgateway.md" >}}'s {{< reuse "/kgw-docs/snippe
 
 Apply an Istio AuthorizationPolicy to allow access from specific apps only. 
 
-{{< version exclude-if="2.1.x,2.2.x,2.3.x" >}}
-Istio AuthorizationPolicy source IP rules on a waypoint can match `ipBlocks`, `notIpBlocks`, and `source.ip` conditions. For these matches, the waypoint uses the connection's direct remote address.
-{{< /version >}}
-
 1. Send a `GET` request from the client to the httpbin2 app. Verify that your request succeeds. 
    ```sh
    kubectl -n httpbin exec deploy/client -- curl -vi http://httpbin2:8000/headers 
