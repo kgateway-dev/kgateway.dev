@@ -726,7 +726,7 @@ Use {{< reuse "/kgw-docs/snippets/kgateway.md" >}}'s {{< reuse "/kgw-docs/snippe
    kubectl delete httproute httpbin2 -n httpbin
    ```
 
-### Istio AuthorizationPolicy
+### Istio AuthorizationPolicy {#istio-authorizationpolicy}
 
 Apply an Istio AuthorizationPolicy to allow access from specific apps only. 
 
