@@ -54,6 +54,19 @@ The Kubernetes Gateway API dependency is updated to support version 1.6.1. This 
 
 Route programming issues, such as conflicts, dropped routes, and replaced routes, are now surfaced on the new `kgateway.dev/Programmed` condition instead of the `Accepted` condition. The `Accepted` condition now only shows whether the route is semantically valid. If you have tooling or automation that checks the `Accepted` condition to detect route programming failures, update it to check `kgateway.dev/Programmed` instead.
 
+#### Shared-port listeners own only their most specific hostnames {#v24-shared-port-listener-hostnames}
+
+Starting in v2.4.9, when HTTPS or TLS listeners share a port, each hostname belongs to the listener with the most specific matching hostname. Traffic that a broader listener served before can now get one of the following results:
+
+* An HTTPS listener returns `421 Misdirected Request` for the hostname of a more specific listener on the port. Clients that send no SNI reach the listener without a hostname, which now returns this response for the hostnames of the other listeners. So does a load balancer that connects with a fixed SNI and forwards other `Host` headers.
+* Connections are closed for the hostname of an HTTPS listener whose certificate or client CA cannot be loaded. Before, a wildcard listener or a listener without a hostname served these connections with its own certificate and without client certificate validation.
+* Connections are closed for the hostname of a TLS listener that has no working TLSRoute. Create the TLSRoute together with the listener.
+* A TLSRoute on a broader listener that lists the hostname of a more specific listener reports the `kgateway.dev/Programmed` condition as `False` with reason `Conflicted`. The route keeps serving its other hostnames.
+
+Before you upgrade, check that every HTTPS listener reports `Programmed=True`. Attach routes to the listener that owns each hostname. Then configure clients to send Server Name Indication (SNI) that matches the `Host` header.
+
+For more information, see [HTTPS listeners]({{< link-hextra path="/setup/listeners/https/" >}}).
+
 ### 🌟 New features {#v24-new-features}
 
 #### Gateway API conformance {#v24-gateway-api-conformance}
