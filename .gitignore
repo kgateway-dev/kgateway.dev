@@ -15,6 +15,7 @@ node_modules/
 # Public build artifacts
 public/
 public-*/
+kgateway-docs-offline.tar.gz
 
 # Hugo resource files
 resources/

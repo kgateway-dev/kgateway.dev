@@ -1,0 +1,11 @@
+# Keeps files that are not part of the site out of the nginx web root.
+# `make offline-tarball` and `make offline-image` copy this file into the
+# root of the built site, which is the image's build context.
+
+# Build files
+Dockerfile
+.dockerignore
+
+# Cloudflare Pages files, which do nothing under nginx
+_worker.js
+_redirects

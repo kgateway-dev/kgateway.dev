@@ -34,10 +34,17 @@
 
 {{/* Font preconnects — perf hints. The module's themeExtras/head-end.html
      emits the brand-conditional font (Open Sans for oss); the Figtree
-     family is kgateway-only and stays here. */}}
+     family is kgateway-only and stays here.
+
+     An offline build (`params.offline`, see hugo-offline.yaml) loads nothing
+     from Google: the module bundles Material Symbols and Open Sans, and
+     Figtree comes from this repo's assets/fonts/offline/ through the
+     `params.offlineFonts` list in hugo-offline.yaml. */}}
+{{- if not site.Params.offline }}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+{{- end }}
 
 {{- /* Glossary tooltip CSS + JS are now centralized in docs-theme-extras
        (loaded from themeExtras/head-end.html above). */ -}}

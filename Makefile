@@ -27,6 +27,42 @@ init-git-hooks:  ## Use the tracked version of Git hooks from this repo
 build: check-node-deps
 	hugo160 --gc --minify
 
+# Offline build: a copy of the site that loads nothing from another host, for
+# readers on an air-gapped network. hugo-offline.yaml layers on top of
+# hugo.yaml and explains what it turns off. Output goes to public-offline/
+# (git-ignored by the `public-*/` rule) so it never mixes with a normal build.
+#
+#   make build-offline                  # site in public-offline/
+#   make build-offline VERSION=latest   # one version tree only (any target)
+#   make offline-tarball                # + kgateway-docs-offline.tar.gz
+#   make offline-image                  # + container image kgateway-docs:offline
+#   docker run --rm -p 8080:8080 kgateway-docs:offline
+OFFLINE_DIR := public-offline
+OFFLINE_IMAGE ?= kgateway-docs:offline
+# The Hugo binary for the offline targets. hugo160 locally, as the other build
+# targets here use; the docs release workflow that publishes the tarball runs
+# on a runner where the binary is plain `hugo`, and passes OFFLINE_HUGO=hugo.
+OFFLINE_HUGO ?= hugo160
+.PHONY: build-offline
+build-offline: check-node-deps
+	rm -rf $(OFFLINE_DIR)
+	@$(if $(VERSION),python3 scripts/local-version-config.py --version $(VERSION) --only-listed,:)
+	$(OFFLINE_HUGO) --gc --minify --config hugo.yaml$(if $(VERSION),$(COMMA)hugo-local-version.yaml),hugo-offline.yaml --destination $(OFFLINE_DIR)
+
+.PHONY: offline-tarball
+offline-tarball: build-offline
+	cp offline/Dockerfile offline/.dockerignore $(OFFLINE_DIR)/
+	tar -czf kgateway-docs-offline.tar.gz -C $(OFFLINE_DIR) .
+	@ls -lh kgateway-docs-offline.tar.gz
+
+# The image is built FROM the built site, never from source: the Dockerfile
+# copies public-offline/ into nginx and does nothing else. Docker reads
+# .dockerignore from the root of the build context, so it is copied there.
+.PHONY: offline-image
+offline-image: build-offline
+	cp offline/.dockerignore $(OFFLINE_DIR)/
+	docker build -f offline/Dockerfile -t $(OFFLINE_IMAGE) $(OFFLINE_DIR)
+
 # Production build with the doc-test "Verified" badge, for Cloudflare Pages.
 # scripts/doc-test-status.sh writes the latest doc-test results into page front
 # matter first; it needs GITHUB_TOKEN, and without it the site builds with no

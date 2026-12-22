@@ -34,6 +34,12 @@ VERSION_DIR = re.compile(r"^(?:\d+\.\d+\.(?:x|\d+)|latest|main)$")
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--version", required=True, help="the linkVersion to build")
+    parser.add_argument(
+        "--only-listed",
+        action="store_true",
+        help="also cut params.versions down to the kept version, so the version "
+        "dropdown lists only the tree that was built (used by `make build-offline`)",
+    )
     args = parser.parse_args()
 
     try:
@@ -69,6 +75,12 @@ def main() -> int:
         # in the skipped versions. Missing refs fail the build; warn instead.
         + "refLinksErrorLevel: warning\n"
     )
+    if args.only_listed:
+        # The offline build ships one version per tarball, so a dropdown that
+        # lists the others only leads to 404s. A list in a later --config file
+        # replaces the earlier one, so this is the whole list.
+        kept = [e for e in entries if str(e.get("linkVersion") or e.get("version")) == keep]
+        text += yaml.safe_dump({"params": {"versions": kept}}, sort_keys=False, allow_unicode=True)
     OUT.write_text(text, encoding="utf-8")
 
     print(f"Building version {keep} only; skipping {', '.join(skipped) or 'nothing'}.")
