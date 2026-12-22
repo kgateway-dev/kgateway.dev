@@ -151,9 +151,28 @@ If you build on kgateway as a Go library, the following functions are also remov
 * `metrics.StartResourceStatusSync`
 * `metrics.EndResourceStatusSync`
 
+#### Shared-port listeners own only their most specific hostnames {#v25-shared-port-listener-hostnames}
+
+Starting in v2.5.3, when HTTPS or TLS listeners share a port, each hostname belongs to the listener with the most specific matching hostname. Traffic that a broader listener served before can now get one of the following results:
+
+* An HTTPS listener returns `421 Misdirected Request` for the hostname of a more specific listener on the port. Clients that send no SNI reach the listener without a hostname, which now returns `421 Misdirected Request` for the hostnames of the other listeners. A load balancer that connects with a fixed SNI and forwards other `Host` headers also gets `421 Misdirected Request`.
+* Connections are closed for the hostname of an HTTPS listener whose certificate or client CA cannot be loaded. Before, a wildcard listener or a listener without a hostname served the connections for that hostname with the certificate of the broader listener and without client certificate validation.
+* Connections are closed for the hostname of a TLS listener that has no working TLSRoute. Create the TLSRoute together with the listener.
+* A TLSRoute on a broader listener that lists the hostname of a more specific listener reports the `kgateway.dev/Programmed` condition as `False` with reason `Conflicted`. The route keeps serving its other hostnames.
+
+Before you upgrade, check that every HTTPS listener reports `Programmed=True`. Attach routes to the listener that owns each hostname. Then configure clients to send Server Name Indication (SNI) that matches the `Host` header.
+
+For more information, see [HTTPS listeners]({{< link-hextra path="/setup/listeners/https/" >}}).
+
 #### BackendConfigPolicy requires a usable TLS trust source {#v25-backendconfigpolicy-requires-a-usable-tls-trust-source}
 
-`BackendConfigPolicy` TLS settings now require exactly one trust source. To verify a backend with the system CA certificates, set `tls.wellKnownCACertificates: System`; to skip backend certificate verification, set `tls.insecureSkipVerify: true`. Existing policies with `tls.insecureSkipVerify: false` are validated against the system CA certificates, and `System` is the only accepted `tls.wellKnownCACertificates` value.
+Starting in v2.5.3, a BackendConfigPolicy no longer originates TLS without verifying the backend certificate unless you set `tls.insecureSkipVerify: true`. The following changes can affect existing policies:
+
+* The API server rejects `tls.insecureSkipVerify: false`. To verify the backend, remove the field and set a trust source, such as `tls.wellKnownCACertificates: System`. Existing policies with `tls.insecureSkipVerify: false` are now validated against the system CA certificates.
+* The API server rejects a `tls.wellKnownCACertificates` value other than `System`. Existing policies with another value are reported as not accepted instead of skipping certificate verification.
+* When a policy validates against the system CA certificates without `tls.verifySubjectAltNames`, the backend certificate must now be valid for the `tls.sni` name. This check applies only when `tls.sni` is set. Dynamic forward proxy backends check the certificate against the host of each request instead.
+
+For more information, see [Backend TLS]({{< link-hextra path="/security/backend-tls/" >}}).
 
 ### 🌟 New features {#v25-new-features}
 

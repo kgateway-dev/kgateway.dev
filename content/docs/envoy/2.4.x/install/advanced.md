@@ -175,6 +175,25 @@ controller:
     KGW_XDS_FIRST_CONNECT_DELAY: "2s"
 ```
 
+## Kubernetes API request timeouts {#kubernetes-api-request-timeouts}
+
+In version 2.4.9 and later, the controller cancels a Kubernetes API request that gets no response in time. 
+
+To change the timeouts, set the following environment variables on the controller.
+
+```yaml
+controller:
+  extraEnv:
+    ISTIO_KUBE_HEADER_TIMEOUT: "120s"
+    ISTIO_KUBE_REQUEST_TIMEOUT: "10m"
+```
+
+| Environment variable | Default | Description |
+| -- | -- | -- |
+| `ISTIO_KUBE_HEADER_TIMEOUT` | `90s` | How long the controller waits for the response headers of a Kubernetes API request. Keep this value higher than the `--request-timeout` of the Kubernetes API server, which is 60 seconds by default. |
+| `ISTIO_KUBE_REQUEST_TIMEOUT` | `15m` | How long a Kubernetes API request can take in total. This timeout applies only to requests that do not set their own deadline. |
+
+Each value is a Go duration string, such as `120s` or `10m`. Set a value to `0` to disable that timeout. If a value is not a valid duration, the controller logs a warning and uses the default.
 
 ## Controller admin server bind address
 
