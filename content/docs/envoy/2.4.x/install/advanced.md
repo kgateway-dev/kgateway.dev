@@ -177,7 +177,7 @@ controller:
 
 ## Kubernetes API request timeouts {#kubernetes-api-request-timeouts}
 
-In version 2.4.9 and later, the controller cancels a Kubernetes API request that gets no response in time. Before 2.4.9, such a request could hang until the controller pod restarted.
+In version 2.4.9 and later, the controller cancels a Kubernetes API request that gets no response in time. 
 
 To change the timeouts, set the following environment variables on the controller.
 
