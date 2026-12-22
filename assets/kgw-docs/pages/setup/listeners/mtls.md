@@ -509,11 +509,19 @@ The FrontendTLS `default` and `perPort` configurations apply at the port level. 
 
 This setup is common in multi-tenant environments where each tenant has its own hostname and its own CA, but all tenants must be served by a single Gateway, and therefore a single load balancer.
 
-{{% version include-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" %}}
+{{% version include-if="2.1.x,2.2.x,2.3.x" %}}
 > [!IMPORTANT]
 > Per-listener validation can be bypassed when a wildcard listener, such as `*.example.com`, overlaps a more specific hostname, such as `a.example.com`, on the same port. Because TLS connections to a port can be coalesced, a client that is validated against the CA of the wildcard listener can reuse that connection to reach the more specific listener. Use per-listener validation only if the hostnames of the listeners on a port do not overlap. For more information, see [GEP-91](https://gateway-api.sigs.k8s.io/geps/gep-91/) and [GEP-3567](https://github.com/kubernetes-sigs/gateway-api/issues/3567).
 {{% /version %}}
-{{% version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" %}}
+{{% version include-if="2.4.x" %}}
+> [!IMPORTANT]
+> In versions earlier than 2.4.9, per-listener validation can be bypassed when a wildcard listener, such as `*.example.com`, overlaps a more specific hostname, such as `a.example.com`, on the same port. Because TLS connections to a port can be coalesced, a client that is validated against the CA of the wildcard listener can reuse the same connection to reach the more specific listener. Upgrade to version 2.4.9 or later. Otherwise, use per-listener validation only if the hostnames of the listeners on a port do not overlap. For more information, see [GEP-91](https://gateway-api.sigs.k8s.io/geps/gep-91/) and [GEP-3567](https://github.com/kubernetes-sigs/gateway-api/issues/3567).
+{{% /version %}}
+{{% version include-if="2.5.x" %}}
+> [!IMPORTANT]
+> In versions earlier than 2.5.3, per-listener validation can be bypassed when a wildcard listener, such as `*.example.com`, overlaps a more specific hostname, such as `a.example.com`, on the same port. Because TLS connections to a port can be coalesced, a client that is validated against the CA of the wildcard listener can reuse the same connection to reach the more specific listener. Upgrade to version 2.5.3 or later. Otherwise, use per-listener validation only if the hostnames of the listeners on a port do not overlap. For more information, see [GEP-91](https://gateway-api.sigs.k8s.io/geps/gep-91/) and [GEP-3567](https://github.com/kubernetes-sigs/gateway-api/issues/3567).
+{{% /version %}}
+{{% version exclude-if="2.1.x,2.2.x,2.3.x" %}}
 When listener hostnames overlap on the same port, the listener with the most specific hostname owns the route hostname. For example, an `a.example.com` listener owns `a.example.com`, not a `*.example.com` listener. A client can reuse a connection that the `*.example.com` listener accepted to send a request with an `a.example.com` `Host` header. The `*.example.com` listener returns `421 Misdirected Request` for that request instead of serving the request without the client CA of the `a.example.com` listener. Browsers retry the request on a new connection with Server Name Indication (SNI) that matches the `Host` header. The new connection reaches the `a.example.com` listener and its client CA.
 
 A listener whose server certificate or client CA cannot be loaded does not fall back to a broader listener. Connections for the hostname of the failed listener are closed. Before you rely on per-listener validation, check that every HTTPS listener on the port reports `Programmed=True`.
