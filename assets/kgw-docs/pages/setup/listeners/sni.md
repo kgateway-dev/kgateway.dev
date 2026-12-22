@@ -6,16 +6,6 @@ Each host comes with its own TLS certificates that the Gateway uses to authentic
 
 Serving multiple hosts on a single listener is also referred to as Server Name Indication (SNI) routing. SNI is an extension to the TLS protocol and allows clients to indicate which hostname they want to connect to at the start of the TLS handshake. After the HTTPS/TLS traffic is accepted at the gateway, the TLS connection is terminated, and the unencrypted HTTP/TCP request is forwarded to the destination.
 
-{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x" >}}
-### Hostname ownership on a shared port {#hostname-ownership}
-
-When HTTPS or TLS listeners share a port, the listener with the most specific matching hostname owns each hostname. For example, a listener for `a.example.com` owns `a.example.com` before a listener for `*.example.com`. The wildcard listener for `*.example.com` owns `*.example.com` before a listener without a hostname.
-
-For HTTPS traffic, kgateway returns `421 Misdirected Request` when a request uses a connection for a less specific listener but a more specific listener owns the HTTP host. Send TLS SNI that matches the HTTP host, or attach the route to the listener that owns the hostname.
-
-For TLSRoute traffic, attach routes for a hostname to the listener that owns the hostname. A TLSRoute that loses hostnames to a more specific listener reports `Programmed=False` with reason `Conflicted`. If every route on a TLS listener loses its SNI domains, the listener reports `Programmed=False` with reason `Invalid`.
-{{< /version >}}
-
 ## About this guide
 
 In this guide, you learn how to set up an HTTPS Gateway that serves two different domains, `httpbin.example.com` and `petstore.example.com` on the same port 443. When sending a request to the Gateway, you indicate the hostname you want to connect to. Based on the selected hostname, the Gateway presents the hostname-specific certificate. 
