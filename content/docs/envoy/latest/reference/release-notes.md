@@ -164,6 +164,16 @@ Before you upgrade, check that every HTTPS listener reports `Programmed=True`. A
 
 For more information, see [HTTPS listeners]({{< link-hextra path="/setup/listeners/https/" >}}).
 
+#### BackendConfigPolicy requires a usable TLS trust source {#v25-backendconfigpolicy-requires-a-usable-tls-trust-source}
+
+Starting in v2.5.3, a BackendConfigPolicy no longer originates TLS without verifying the backend certificate unless you set `tls.insecureSkipVerify: true`. The following changes can affect existing policies:
+
+* The API server rejects `tls.insecureSkipVerify: false`. To verify the backend, remove `tls.insecureSkipVerify` and set a trust source, such as `tls.wellKnownCACertificates: System`. Existing policies with `tls.insecureSkipVerify: false` are now validated against the system CA certificates.
+* The API server rejects a `tls.wellKnownCACertificates` value other than `System`. Existing policies with another value are reported as not accepted instead of skipping certificate verification.
+* When a policy sets `tls.sni` and validates against the system CA certificates without `tls.verifySubjectAltNames`, the backend certificate must now be valid for the `tls.sni` name. Dynamic forward proxy backends check the certificate against the host of each request instead.
+
+For more information, see [Backend TLS]({{< link-hextra path="/security/backend-tls/" >}}).
+
 ### 🌟 New features {#v25-new-features}
 
 #### Preserve request paths {#v25-preserve-request-paths}
