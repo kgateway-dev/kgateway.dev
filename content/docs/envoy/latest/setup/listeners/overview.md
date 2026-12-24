@@ -231,3 +231,27 @@ To check the status of the losing route, run the following command. In the outpu
 ```sh
 kubectl get tlsroute wildcard -n default -o yaml
 ```
+
+## Listeners that share a port {#shared-port}
+
+Starting in version 2.5.3, HTTPS and TLS listeners that share a port follow one rule for hostnames. Each hostname belongs to the listener with the most specific hostname that matches the hostname. For example, a Gateway has one listener for `*.example.com` and another listener for `a.example.com` on port 443. The `a.example.com` listener owns `a.example.com`. The `*.example.com` listener owns every other subdomain of `example.com`. The rule also applies to listeners from ListenerSets that attach to the Gateway.
+
+The gateway proxy selects a listener by the Server Name Indication (SNI) in the TLS handshake. Then, the gateway proxy selects a route by the `Host` header of each request. When the SNI and the `Host` header belong to different listeners, the gateway proxy responds as shown in the following table.
+
+| Request | Response |
+|--|--|
+| The SNI selects a broader listener. The `Host` header names the hostname of a more specific listener. For example, the SNI is `www.example.com` and the `Host` header is `a.example.com`. | `421 Misdirected Request`. Clients such as browsers retry the request on a new connection that sends the matching SNI. |
+| The client sends no SNI. The request reaches the listener on the port that has no hostname. The `Host` header names the hostname of another listener. | `421 Misdirected Request`. |
+| The `Host` header names a hostname outside the hostname of the selected listener. For example, the SNI is `httpbin.example.com` and the `Host` header is `petstore.example.com`. | `404 Not Found`. A `421` response for this case is not implemented yet. |
+
+The gateway proxy also closes connections for the hostname of a listener that cannot serve the hostname. A broader listener no longer serves these connections. Connections are closed in the following cases:
+
+* The TLS configuration of an HTTPS listener cannot be loaded, such as when the certificate Secret or the client CA is missing.
+* A TLS listener has no TLSRoute that is programmed. For example, you create the listener before you create the TLSRoute.
+* The TLSRoutes of a TLS listener cover only part of the listener hostname. Connections for the rest of the hostname are closed.
+
+To keep serving each hostname, follow these practices:
+
+* Check that every HTTPS and TLS listener reports the `Programmed` condition as `True`.
+* Attach each route to the listener that owns the route hostname.
+* Configure clients and load balancers to send an SNI that matches the `Host` header. A load balancer that connects with a fixed SNI and forwards different `Host` headers gets `421 Misdirected Request` for the hostnames of more specific listeners.
