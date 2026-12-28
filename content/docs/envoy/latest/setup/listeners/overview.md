@@ -242,7 +242,7 @@ The gateway proxy selects a listener by the Server Name Indication (SNI) in the 
 |--|--|
 | The SNI selects a broader listener. The `Host` header names the hostname of a more specific listener. For example, the SNI is `www.example.com` and the `Host` header is `a.example.com`. | `421 Misdirected Request`. Clients such as browsers retry the request on a new connection that sends the matching SNI. |
 | The client sends no SNI. The request reaches the listener on the port that has no hostname. The `Host` header names the hostname of another listener. | `421 Misdirected Request`. |
-| The `Host` header names a hostname outside the hostname of the selected listener. For example, the SNI is `httpbin.example.com` and the `Host` header is `petstore.example.com`. | `404 Not Found`. A `421` response for this case is not implemented yet. |
+| The `Host` header names a hostname outside the hostname of the selected listener. For example, the SNI is `httpbin.example.com` and the `Host` header is `petstore.example.com`. | `404 Not Found`. The selected listener returns 404, even though another listener on the port serves the hostname. |
 
 The gateway proxy also closes connections for the hostname of a listener that cannot serve the hostname. A broader listener no longer serves the connections for that hostname. Connections are closed in the following cases:
 
