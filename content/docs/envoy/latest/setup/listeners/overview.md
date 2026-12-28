@@ -234,7 +234,7 @@ kubectl get tlsroute wildcard -n default -o yaml
 
 ## Listeners that share a port {#shared-port}
 
-Starting in version 2.5.3, HTTPS and TLS listeners that share a port follow one rule for hostnames. Each hostname belongs to the listener with the most specific hostname that matches the hostname. For example, a Gateway has one listener for `*.example.com` and another listener for `a.example.com` on port 443. The `a.example.com` listener owns `a.example.com`. The `*.example.com` listener owns every other subdomain of `example.com`. The rule also applies to listeners from ListenerSets that attach to the Gateway.
+Starting in version 2.5.3, HTTPS and TLS listeners that share a port follow one rule for hostnames. Each hostname belongs to the listener whose hostname matches it most specifically. For example, a Gateway has one listener for `*.example.com` and another listener for `a.example.com` on port 443. The `a.example.com` listener owns `a.example.com`. The `*.example.com` listener owns every other subdomain of `example.com`. The rule also applies to listeners from ListenerSets that attach to the Gateway.
 
 The gateway proxy selects a listener by the Server Name Indication (SNI) in the TLS handshake. Then, the gateway proxy selects a route by the `Host` header of each request. When the SNI and the `Host` header belong to different listeners, the gateway proxy responds as shown in the following table.
 
