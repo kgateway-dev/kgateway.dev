@@ -10,7 +10,8 @@ A `priorityGroups` Backend holds an ordered list of target groups that you can r
 
 - **Static backends only**: Each group can only reference Backends of type `static`. Other Backends, such as AWS Lambda, GCP, and Dynamic Forward Proxy are not supported.
 - **Same namespace only**: All referenced static Backends must be in the same namespace as the `priorityGroups` Backend. Cross-namespace references are not supported.
-- **Shared health check configuration**: A `BackendConfigPolicy` that targets the `priorityGroups` Backend applies its health check settings uniformly to all endpoints across all target groups. You cannot configure different health check settings per group or per referenced static backend.
+- **Shared health check configuration**: A BackendConfigPolicy that targets the `priorityGroups` Backend applies its health check settings uniformly to all endpoints across all target groups. You cannot configure different health check settings per group or per referenced static backend.{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
+- **Per-host SNI for backend TLS**: If the referenced static Backend resources use different TLS hostnames, configure `tls.autoHostSni` on the BackendConfigPolicy that targets the `priorityGroups` Backend. For requests and health checks, the proxy sends each static host's hostname as the SNI.{{< /version >}}
 
 ## Before you begin
 
