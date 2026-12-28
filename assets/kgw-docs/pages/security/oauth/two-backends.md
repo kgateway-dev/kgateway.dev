@@ -116,6 +116,45 @@ spec:
           - your-client-id
 ```
 
+{{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
+## Tune OAuth2 JWT fetching {#tune-oauth2-jwt-fetching}
+
+When OAuth2 JWT parsing validates the access token or ID token from the session cookies, the gateway fetches the signing keys from the `jwksURI` endpoint. To tune the remote JWKS fetch, set the fetch options under `spec.oauth2.jwt` in the GatewayExtension.
+
+```yaml
+jwt:
+  jwksURI: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_abc123/.well-known/jwks.json
+  cacheDuration: 30m
+  timeout: 10s
+  asyncFetch:
+    fastListener: true
+    failedRefetchDuration: 5s
+  retryPolicy:
+    numRetries: 3
+    backOff:
+      baseInterval: 500ms
+      maxInterval: 5s
+  accessToken:
+    audiences:
+      - your-client-id
+  idToken:
+    audiences:
+      - your-client-id
+```
+
+| Field | Description |
+| ----- | ----- |
+| `jwt.cacheDuration` | The duration for caching the fetched JWKS for access token and ID token validation. The value must be at least `1s`. If you omit this field, Envoy uses its default cache duration. |
+| `jwt.timeout` | The wait time for the remote JWKS fetch. The value must be at least `1ms`. If you omit this field, the gateway waits `5s`. |
+| `jwt.asyncFetch.fastListener` | If `true`, the listener starts before the first JWKS fetch completes. If you omit this field or set it to `false`, the listener waits for the initial fetch before it starts serving traffic. |
+| `jwt.asyncFetch.failedRefetchDuration` | The wait time before a retry after an asynchronous JWKS fetch fails. The value must be at least `1ms`. If you omit this field, Envoy uses its default failed refetch duration. |
+| `jwt.retryPolicy.numRetries` | The number of retry attempts when the JWKS fetch fails. The value must be at least `1`. If you omit this field while `retryPolicy` is set, the gateway uses `1` retry. |
+| `jwt.retryPolicy.backOff.baseInterval` | The initial retry backoff interval. This field is required when `backOff` is set, and the value must be at least `1ms`. |
+| `jwt.retryPolicy.backOff.maxInterval` | The maximum retry backoff interval. The value must be at least `baseInterval`. If you omit this field, Envoy uses 10 times the `baseInterval`. |
+
+If you omit `asyncFetch`, each Envoy worker thread fetches and caches its own copy of the JWKS on demand. If you omit `retryPolicy`, a failed JWKS fetch is not retried.
+{{< /version >}}
+
 ### Backend Definitions
 
 ```yaml

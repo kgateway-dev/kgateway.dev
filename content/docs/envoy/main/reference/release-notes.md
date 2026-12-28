@@ -100,6 +100,10 @@ You can now export OpenTelemetry traces and access logs over OTLP/HTTP by settin
 
 You can now set `namespace` in the BackendConfigPolicy `tls.secretRef` field to use a Secret in a different namespace. Create a ReferenceGrant in the Secret namespace to allow BackendConfigPolicy resources from the policy namespace to reference the Secret. For more information, see [Backend TLS]({{< link-hextra path="/security/backend-tls/#create-backend-tls-policy" >}}).
 
+#### OAuth2 JWT remote JWKS fetch options {#v26-oauth2-jwt-remote-jwks-fetch-options}
+
+OAuth2 JWT validation can now tune remote JWKS fetching with `spec.oauth2.jwt.cacheDuration`, `asyncFetch`, `retryPolicy`, and `timeout` on a GatewayExtension. Unset fields keep the existing fetch behavior. For more information, see [Tune OAuth2 JWT fetching]({{< link-hextra path="/security/oauth/two-backends/#tune-oauth2-jwt-fetching" >}}).
+
 
 
 ### ⚒️ Installation changes {#v26-installation-changes}
