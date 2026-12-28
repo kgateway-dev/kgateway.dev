@@ -503,6 +503,8 @@ Use the `clientCertificateValidation` setting in a ListenerPolicy to validate cl
 * To apply the policy to all TLS-terminating listeners on the Gateway, including listeners from attached ListenerSets, omit `sectionName` or select the Gateway with `targetSelectors`.
 
 A ListenerPolicy replaces the FrontendTLS `default` and `perPort` validation of the Gateway on the listeners that it applies to. If a listener has its own policy with `clientCertificateValidation`, that policy replaces the Gateway-wide policy for the listener. The two policies are not merged. For example, a Gateway-wide `Require` policy and a listener `Optional` policy result in `Optional` for that listener.
+
+If a ListenerPolicy reports `Accepted=False` and sets `clientCertificateValidation.mode: Optional`, the policy does not replace the validation that otherwise applies to the listener. The listener uses the next validation source, such as a Gateway-wide ListenerPolicy or `spec.tls.frontend`. If the ListenerPolicy with `Accepted=False` sets `clientCertificateValidation.mode: Require`, the gateway still enforces the ListenerPolicy.
 {{% /version %}}
 
 The FrontendTLS `default` and `perPort` configurations apply at the port level. When multiple listeners share the same port, the CA certificates of that port are combined into a single trust pool. As a result, any client certificate that is signed by any of these CAs is valid for every listener on that port. To give each listener its own trust boundary, target a single listener with `sectionName`. The gateway selects the listener, and therefore the CA, by using the [Server Name Indication (SNI)]({{< link-hextra path="/setup/listeners/sni/" >}}) that the client sends in the TLS handshake.
