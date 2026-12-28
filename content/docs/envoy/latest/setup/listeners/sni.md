@@ -15,7 +15,7 @@ Starting in version 2.5.3, when Gateway listeners share a port, SNI selects the 
 
 ## About this guide
 
-In this guide, you learn how to set up an HTTPS Gateway that serves two different domains, `httpbin.example.com` and `petstore.example.com` on the same port 443. When sending a request to the Gateway, you indicate the hostname you want to connect to. Based on the selected hostname, the Gateway presents the hostname-specific certificate. 
+In this guide, you learn how to set up an HTTPS Gateway that serves two different domains, `httpbin.example.com` and `petstore.example.com` on the same port 443. When sending a request to the Gateway, you indicate the hostname you want to connect to. Based on the selected hostname, the Gateway presents the hostname-specific certificate. The two listener hostnames do not overlap. A request with the SNI of one hostname and the `Host` header of the other hostname gets a `404 Not Found` response. For more information, see [Listeners that share a port]({{< link-hextra path="/setup/listeners/overview/#shared-port" >}}).
 
 {{< reuse-image src="img/sni-listener.svg" width="700px">}}
 {{< reuse-image-dark srcDark="img/sni-listener-dark.svg" width="700px" >}}
