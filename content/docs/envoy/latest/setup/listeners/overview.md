@@ -247,7 +247,7 @@ The gateway proxy selects a listener by the Server Name Indication (SNI) in the 
 When a listener cannot serve its hostname, the gateway proxy closes connections for that hostname. A broader listener no longer serves the connections for that hostname. Connections are closed in the following cases:
 
 * The TLS configuration of an HTTPS listener cannot be loaded, such as when the certificate Secret or the client CA is missing.
-* A TLS listener has no TLSRoute that is programmed. For example, you create the listener before you create the TLSRoute.
+* A TLS listener has no TLSRoute that attaches to it. For example, you create the listener before you create the TLSRoute.
 * The TLSRoutes of a TLS listener cover only part of the listener hostname. Connections for the rest of the hostname are closed.
 
 To keep serving each hostname, follow these practices:
