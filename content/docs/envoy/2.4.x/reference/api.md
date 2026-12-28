@@ -232,6 +232,22 @@ _Appears in:_
 | `headersToClientOnSuccess` _string array_ | HeadersToClientOnSuccess specifies which headers from the authorization response<br />should be forwarded back to the downstream client when the request is allowed.<br />Maps to Envoy's allowed_client_headers_on_success.<br />Common examples: ["set-cookie", "x-auth-token"] |  |  |
 
 
+#### AutoSni
+
+
+
+AutoSni sets the SNI of new connections to the backend from the request.
+
+
+
+_Appears in:_
+- [TLS](#tls)
+
+| Field | Description | Default | Validation |
+| --- | --- | --- | --- |
+| `header` _[HeaderName](#headername)_ | Header names the request header whose value is sent as the SNI.<br />If unset, or if the request has no such header or it is empty, the<br />request's host (the Host or :authority header) is sent. |  |  |
+
+
 #### AwsAddressType
 
 _Underlying type:_ _string_
@@ -3911,10 +3927,13 @@ _Appears in:_
 | --- | --- | --- | --- |
 | `secretRef` _[LocalObjectReference](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.31/#localobjectreference-v1-core)_ | Reference to the TLS secret containing the certificate, key, and optionally the root CA. |  |  |
 | `files` _[TLSFiles](#tlsfiles)_ | File paths to certificates local to the proxy. |  |  |
-| `wellKnownCACertificates` _[WellKnownCACertificatesType](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#wellknowncacertificatestype)_ | WellKnownCACertificates specifies whether to use a well-known set of CA<br />certificates for validating the backend's certificate chain. Currently,<br />only the system certificate pool is supported via SDS.<br />When sni is set and verifySubjectAltNames is empty, the certificate must also<br />be valid for the sni.<br />WARNING: If neither sni nor verifySubjectAltNames is set, only the certificate<br />chain is checked, so any certificate issued by a publicly trusted CA is accepted,<br />whatever name it was issued for. Dynamic forward proxy backends are the exception:<br />they always check the certificate against the request's host. |  |  |
+| `wellKnownCACertificates` _[WellKnownCACertificatesType](https://gateway-api.sigs.k8s.io/reference/api-spec/main/spec/#wellknowncacertificatestype)_ | WellKnownCACertificates specifies whether to use a well-known set of CA<br />certificates for validating the backend's certificate chain. Currently,<br />only the system certificate pool is supported via SDS.<br />When verifySubjectAltNames is empty, the certificate must also be valid for<br />the SNI sent: sni, the host's hostname with autoHostSni, or the request's host<br />with autoSni.<br />WARNING: If no SNI is sent and verifySubjectAltNames is not set, only the<br />certificate chain is checked, so any certificate issued by a publicly trusted<br />CA is accepted, whatever name it was issued for. Dynamic forward proxy backends<br />are the exception: they always check the certificate against the request's host. |  |  |
 | `insecureSkipVerify` _boolean_ | InsecureSkipVerify originates TLS but skips verification of the backend's certificate.<br />It can only be set to true; leave it unset to verify the backend's certificate.<br />WARNING: This is an insecure option that should only be used if the risks are understood. |  |  |
-| `sni` _string_ | Sni is the server name sent in the TLS handshake (Server Name Indication).<br />When wellKnownCACertificates is System and verifySubjectAltNames is empty,<br />the backend's certificate must also be valid for this name.<br />For dynamic forward proxy backends, the request's host is sent and checked instead. |  | MinLength: 1 <br /> |
-| `verifySubjectAltNames` _string array_ | Verify that the Subject Alternative Name in the peer certificate is one of the specified values.<br />When using secretRef or files, a root CA (ca.crt or rootCA) must be provided if this option is used.<br />When validating against the system CA certificates and this is empty, the certificate must be valid for sni. |  |  |
+| `sni` _string_ | Sni is the server name sent in the TLS handshake (Server Name Indication).<br />When wellKnownCACertificates is System and verifySubjectAltNames is empty,<br />the backend's certificate must also be valid for this name.<br />For dynamic forward proxy backends, the request's host is sent and checked instead.<br />When autoHostSni or autoSni is set, sni is the fallback for connections<br />that have no other name to send. |  | MinLength: 1 <br /> |
+| `autoHostSni` _boolean_ | AutoHostSni sends each backend host's hostname as the SNI, instead of sni.<br />The hosts of a Static Backend, including the hosts that a priorityGroups<br />Backend gathers from the Static Backends it references, have the hostname<br />they are configured with, so each host, and each health check of that host,<br />is sent its own name. A host with no hostname, such as a Service endpoint,<br />is sent sni; if sni is not set either, no SNI is sent and the certificate is<br />not checked against a name, so set sni as the fallback for such hosts.<br />A host configured by IP address is sent that address; when the certificate is<br />checked against the SNI sent, the check is for a DNS name, so it fails for<br />such a host.<br />autoSni takes precedence for requests.<br />When wellKnownCACertificates is System and verifySubjectAltNames is empty,<br />the backend's certificate must be valid for the name sent. |  |  |
+| `autoSni` _[AutoSni](#autosni)_ | AutoSni sends the request's host (the Host or :authority header), or the<br />value of the header it names, as the SNI on new connections to the backend.<br />It applies to HTTP traffic only, and takes precedence over autoHostSni and sni.<br />Health checks have no request, so they are sent the host's hostname with<br />autoHostSni, or sni.<br />It is part of this policy's TLS config, so it is not applied when a<br />BackendTLSPolicy is attached to the same backend.<br />When wellKnownCACertificates is System and verifySubjectAltNames is empty,<br />the backend's certificate must be valid for the name sent. |  |  |
+| `autoSniSanValidation` _boolean_ | AutoSniSanValidation checks that the backend's certificate is valid for the<br />SNI sent: the host's hostname with autoHostSni, the request's host with<br />autoSni, or sni. It can only be set to true, requires one of sni, autoHostSni<br />or autoSni, and cannot be combined with verifySubjectAltNames.<br />A connection that is sent no SNI (a host with no hostname under autoHostSni<br />when sni is not set) is not checked against a name.<br />When using secretRef or files, a root CA (ca.crt or rootCA) must be provided.<br />When wellKnownCACertificates is System and verifySubjectAltNames is empty,<br />this check is always made. |  |  |
+| `verifySubjectAltNames` _string array_ | Verify that the Subject Alternative Name in the peer certificate is one of the specified values.<br />When using secretRef or files, a root CA (ca.crt or rootCA) must be provided if this option is used.<br />When validating against the system CA certificates and this is empty, the certificate must be valid<br />for the SNI sent. |  |  |
 | `parameters` _[TLSParameters](#tlsparameters)_ | General TLS parameters. See the [envoy docs](https://www.envoyproxy.io/docs/envoy/latest/api-v3/extensions/transport_sockets/tls/v3/common.proto#extensions-transport-sockets-tls-v3-tlsparameters)<br />for more information on the meaning of these values. |  |  |
 | `alpnProtocols` _string array_ | Set Application Level Protocol Negotiation<br />If empty, defaults to ["h2", "http/1.1"]. |  |  |
 | `allowRenegotiation` _boolean_ | Allow Tls renegotiation, the default value is false.<br />TLS renegotiation is considered insecure and shouldn't be used unless absolutely necessary. |  |  |
