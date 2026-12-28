@@ -38,7 +38,7 @@ The following example uses a separate route and hostname so that the buffer and 
            app: ext-authz
        spec:
          containers:
-         - image: gcr.io/istio-testing/ext-authz:1.25-dev
+         - image: registry.istio.io/testing/ext-authz:{{< reuse "kgw-docs/versions/istio-ext-authz.md" >}}-dev
            name: ext-authz
            ports:
            - containerPort: 9000
