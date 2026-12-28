@@ -254,4 +254,5 @@ To keep serving each hostname, follow these practices:
 
 * Check that every HTTPS and TLS listener reports the `Programmed` condition as `True`.
 * Attach each route to the listener that owns the route hostname.
+* Check whether any TLSRoute on a broader listener reports the `Programmed` condition as `False` with reason `Conflicted`. That TLSRoute no longer serves the hostnames that a more specific listener owns. To keep serving such a hostname, add a TLS listener for it and attach the TLSRoute to that listener.
 * Configure clients and load balancers to send an SNI that matches the `Host` header. A load balancer that connects with a fixed SNI and forwards different `Host` headers gets `421 Misdirected Request` for the hostnames of more specific listeners.
