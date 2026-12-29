@@ -136,6 +136,7 @@
               }
             </style>
             <h1>{{ if .Title }}{{ .Title }}{{ else }}kgateway documentation{{ end }}</h1>
+            {{ with .Description }}<p class="page-description">{{ . | markdownify }}</p>{{ end }}
             {{ .Content }}
           </div>
         </div>
