@@ -39,7 +39,7 @@ For more information, see [Backend TLS]({{< link-hextra path="/security/backend-
 
 #### API key secret selectors require every label {#v26-apikey-selector-labels}
 
-`apiKeyAuth.secretSelector.matchLabels` now matches the way Kubernetes label selectors do. A secret must have every listed label with the listed value. Before, a label with an empty value, such as `keys.example.com/gold: ""`, also matched secrets that did not have that label, so their API keys were accepted. If you select API key secrets by an empty-valued label, add that label to every secret whose keys must stay valid before you upgrade.
+`apiKeyAuth.secretSelector.matchLabels` now matches the way Kubernetes label selectors do. A secret must have every listed label with the listed value. Before, a label with an empty value, such as `keys.example.com/gold: ""`, also matched labeled secrets that did not have that label, so their API keys were accepted. Secrets without any labels were never matched. If you select API key secrets by an empty-valued label, add that label to every secret whose keys must stay valid before you upgrade.
 
 For more information, see [Label selectors]({{< link-hextra path="/security/extauth/apikey/#label-selectors" >}}).
 
@@ -99,6 +99,10 @@ You can now export OpenTelemetry traces and access logs over OTLP/HTTP by settin
 #### Cross-namespace Secrets for BackendConfigPolicy TLS {#v26-cross-namespace-secrets-for-backendconfigpolicy-tls}
 
 You can now set `namespace` in the BackendConfigPolicy `tls.secretRef` field to use a Secret in a different namespace. Create a ReferenceGrant in the Secret namespace to allow BackendConfigPolicy resources from the policy namespace to reference the Secret. For more information, see [Backend TLS]({{< link-hextra path="/security/backend-tls/#create-backend-tls-policy" >}}).
+
+#### BackendConfigPolicy can send SNI from backend or request hosts {#v26-backendconfigpolicy-can-send-sni-from-backend-or-request-hosts}
+
+BackendConfigPolicy `tls` can now set `autoHostSni` to send each static backend host's hostname as the SNI, `autoSni` to send the request host or a named header as the SNI, and `autoSniSanValidation` to validate the backend certificate against the SNI that was sent. With `wellKnownCACertificates: System` and no `verifySubjectAltNames`, the gateway checks the backend certificate against the sent SNI whenever `sni`, `autoHostSni`, or `autoSni` supplies one. For more information, see [Backend TLS]({{< link-hextra path="/security/backend-tls/" >}}).
 
 #### OAuth2 JWT remote JWKS fetch options {#v26-oauth2-jwt-remote-jwks-fetch-options}
 

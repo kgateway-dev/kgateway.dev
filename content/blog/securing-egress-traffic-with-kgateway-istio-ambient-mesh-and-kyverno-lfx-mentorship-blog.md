@@ -60,7 +60,7 @@ flowchart LR
 
 ## Prerequisites
 Before setting up the integration between kgateway, Istio Ambient Mesh, and Kyverno, ensure that your local or lab environment includes the following tools and configurations:
-* [Docker](https://docs.docker.com/get-started/get-docker/)
+* [Docker](https://docs.docker.com/get-docker/)
 * [kind (Kubernetes in Docker)](https://kind.sigs.k8s.io/docs/user/quick-start/)
 * [kubectl](https://kubernetes.io/docs/tasks/tools/)
 * [Helm](https://helm.sh/docs/intro/install/)
