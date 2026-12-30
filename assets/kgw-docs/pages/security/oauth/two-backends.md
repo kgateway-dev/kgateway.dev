@@ -225,6 +225,55 @@ spec:
 | `jwt.retryPolicy.backOff.maxInterval` | The maximum interval for the exponential backoff. The value must be greater than or equal to `baseInterval`. If you omit this field, the maximum interval is 10 times the `baseInterval`. Each fetch attempt is also limited to this interval, so keep the value higher than the time that your JWKS server takes to respond. |
 
 The same fetch options are available for JWT providers in a TrafficPolicy. For more examples, see [Remote JWKS]({{< link-hextra path="/security/jwt/simple/basic/#remote-jwks" >}}).
+
+### Verify the fetch settings {#verify-oauth2-jwt-fetching}
+
+Check that the gateway proxy received the fetch options. The Envoy configuration of the proxy shows the options in the `remote_jwks` settings of the JWT providers for the access token and the ID token.
+
+1. Port-forward the admin port of the gateway proxy. If your gateway has a different name than `http`, replace `http` with the name of your gateway.
+
+   ```sh
+   kubectl port-forward deploy/http -n {{< reuse "kgw-docs/snippets/namespace.md" >}} 19000 &
+   ```
+
+2. Get the `remote_jwks` settings from the Envoy configuration.
+
+   ```sh
+   curl -s localhost:19000/config_dump | jq '[.. | .remote_jwks? // empty] | first'
+   ```
+
+   Example output for the configuration in this section:
+
+   ```json
+   {
+     "http_uri": {
+       "uri": "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_abc123/.well-known/jwks.json",
+       "cluster": "backend_kgateway-system_cognito-jwks_0",
+       "timeout": "10s"
+     },
+     "cache_duration": "1800s",
+     "async_fetch": {
+       "fast_listener": true,
+       "failed_refetch_duration": "5s"
+     },
+     "retry_policy": {
+       "retry_back_off": {
+         "base_interval": "0.500s",
+         "max_interval": "5s"
+       },
+       "num_retries": 3
+     }
+   }
+   ```
+
+   Review the following table to understand the output.
+
+   | Field | Description |
+   | ----- | ----------- |
+   | `http_uri.timeout` | The `jwt.timeout` value. |
+   | `cache_duration` | The `jwt.cacheDuration` value in seconds. For example, `30m` is shown as `1800s`. |
+   | `async_fetch` | The `jwt.asyncFetch` settings. If you omit `jwt.asyncFetch`, this field is not shown. |
+   | `retry_policy` | The `jwt.retryPolicy` settings. If you omit `jwt.retryPolicy`, this field is not shown. |
 {{< /version >}}
 
 ## Cleanup
