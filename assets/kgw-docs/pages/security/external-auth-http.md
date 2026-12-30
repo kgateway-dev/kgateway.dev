@@ -69,7 +69,7 @@ Deploy your own HTTP-based external authorization service as a backend service t
            app.kubernetes.io/name: ext-authz
        spec:
          containers:
-         - image: registry.istio.io/testing/ext-authz:{{< reuse "kgw-docs/versions/istio-ext-authz.md" >}}-dev
+         - image: docker.io/istio/ext-authz:{{< reuse "kgw-docs/versions/istio-ext-authz.md" >}}
            name: ext-authz
            ports:
            - containerPort: 8000
