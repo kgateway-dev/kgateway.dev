@@ -102,7 +102,7 @@ You can now set `namespace` in the BackendConfigPolicy `tls.secretRef` field to 
 
 #### OAuth2 JWT remote JWKS fetch options {#v26-oauth2-jwt-remote-jwks-fetch-options}
 
-OAuth2 JWT validation can now tune remote JWKS fetching with `spec.oauth2.jwt.cacheDuration`, `asyncFetch`, `retryPolicy`, and `timeout` on a GatewayExtension. Unset fields keep the existing fetch behavior. For more information, see [Tune OAuth2 JWT fetching]({{< link-hextra path="/security/oauth/two-backends/#tune-oauth2-jwt-fetching" >}}).
+You can now set `cacheDuration`, `timeout`, `asyncFetch`, and `retryPolicy` in the `spec.oauth2.jwt` section of a GatewayExtension to control how the gateway fetches and caches the remote JWKS for OAuth2 token validation. If you do not set the fields, the fetch behavior does not change. For more information, see [Tune the JWKS fetch]({{< link-hextra path="/security/oauth/two-backends/#tune-oauth2-jwt-fetching" >}}).
 
 
 
