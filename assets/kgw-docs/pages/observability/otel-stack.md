@@ -117,6 +117,9 @@ Steps to install:
    loki-0                 2/2     Running   0          3m45s
    tempo-0                1/1     Running   0          2m10s
    ```
+   {{% version exclude-if="2.4.x,2.3.x,2.2.x,2.1.x" %}}
+   Loki rejects all writes when the disk that holds its write-ahead log is 90% full. In a local cluster such as kind, that disk is the disk where Docker stores its data. If no logs appear in Loki later and the Loki logs show `disk usage exceeded threshold`, free up disk space, such as with `docker system prune`, and send the requests again.
+   {{% /version %}}
 
 ## Step 2: Install the OTel Collector {#otel-collector}
 
