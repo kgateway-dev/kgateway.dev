@@ -1,0 +1,80 @@
+# Offline build: a copy of the site that loads nothing from another host, for
+# readers on an air-gapped network. Layered on top of hugo.yaml, never used on
+# its own:
+#
+#   make build-offline        # or: hugo160 --gc --minify --config hugo.yaml,hugo-offline.yaml
+#
+# The public site never reads this file, so nothing here changes it.
+#
+# hugo.yaml already sets `baseURL: "/"`, so the build serves from the root of
+# whatever host it lands on. It does NOT work from a subpath
+# (intranet.example.com/kgateway/): `canonifyURLs` makes every link
+# root-absolute.
+
+params:
+  # Read by docs-theme-extras and by this repo's head-end.html and footer.html.
+  # Swaps Google Fonts for bundled fonts, drops the Scarf pixel and the
+  # "Open in Claude/ChatGPT/Perplexity" and docs MCP menu items, and fails the
+  # build if the FlexSearch bundle cannot be fetched at build time.
+  offline: true
+
+  # The "Was this page helpful?" widget files a GitHub issue, which an
+  # air-gapped reader cannot reach.
+  feedback:
+    enable: false
+
+  # The home page is a marketing landing page, and the offline build is the
+  # docs only (see `cascade` below). Send it straight to the docs. A section
+  # landing page rather than a version, so it resolves in a one-version build
+  # (`make build-offline VERSION=…`) whichever version that is.
+  homeRedirect: /docs/envoy
+
+  # Figtree, the heading font, is this repo's own (the module bundles the
+  # brand font, Open Sans). Files and licence: assets/fonts/offline/.
+  offlineFonts:
+    - family: Figtree
+      style: normal
+      weight: "300 900"
+      files:
+        - path: fonts/offline/figtree-latin-ext-wght-normal.woff2
+          unicodeRange: "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        - path: fonts/offline/figtree-latin-wght-normal.woff2
+          unicodeRange: "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+    - family: Figtree
+      style: italic
+      weight: "300 900"
+      files:
+        - path: fonts/offline/figtree-latin-ext-wght-italic.woff2
+          unicodeRange: "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
+        - path: fonts/offline/figtree-latin-wght-italic.woff2
+          unicodeRange: "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
+
+# Hextra renders the Google Analytics tag only when this ID is set.
+services:
+  googleAnalytics:
+    ID: ""
+
+# Docs only. The blog, Resources, Learning paths, and Slack invite pages are not
+# built: nearly every link on them goes to YouTube, solo.io, or GitHub, so
+# offline they load but look broken, and the blog alone is about half of a
+# one-version build. The navbar and footer links that lead off the site go too:
+# `menu.main` below drops Resources, Blog, and the GitHub icon, and navbar.html
+# and footer.html leave out the Docs product switcher, the hard-coded mobile-menu
+# entries, and the footer's community links when `params.offline` is set.
+cascade:
+  - target:
+      path: "{/blog,/blog/**,/resources,/resources/**,/learn,/learn/**,/slack}"
+    build:
+      render: never
+      list: never
+
+# hugo.yaml's `menu.main` with only Search: no Resources, Blog, or GitHub icon.
+# A list in a later --config file replaces the earlier one. The Docs entry
+# that carries the version dropdown comes from content front matter, not from
+# this list, so it is unaffected.
+menu:
+  main:
+    - name: Search
+      weight: 5
+      params:
+        type: search
