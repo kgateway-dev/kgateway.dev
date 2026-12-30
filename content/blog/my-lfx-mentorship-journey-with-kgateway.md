@@ -12,7 +12,7 @@ Earlier this year, I had the opportunity to participate in the Linux Foundation 
 
 ## Why kgateway?
 
-At my day job, we recently started adopting kgateway in [OpenChoreo](https://openchoreo.dev/), an open source internal developer platform for Kubernetes and a CNCF Sandbox project, and were impressed by its technical architecture, stability, and alignment with modern cloud native standards. Built on top of Envoy Proxy and Kubernetes Gateway API, kgateway provides a powerful and extensible foundation for managing traffic in Kubernetes environments. The project's maturity, active development, and commitment to open standards made it particularly attractive as we evaluated solutions for our platform.
+At my day job, we recently started adopting kgateway in [OpenChoreo](https://openriti.dev/), an open source internal developer platform for Kubernetes and a CNCF Sandbox project, and were impressed by its technical architecture, stability, and alignment with modern cloud native standards. Built on top of Envoy Proxy and Kubernetes Gateway API, kgateway provides a powerful and extensible foundation for managing traffic in Kubernetes environments. The project's maturity, active development, and commitment to open standards made it particularly attractive as we evaluated solutions for our platform.
 
 While evaluating the project, I noticed an LFX mentorship opportunity that focused on an area directly related to my background. The timing felt perfect. Rather than simply consuming the project as a user, I wanted to contribute back and become an active member of the community.
 
