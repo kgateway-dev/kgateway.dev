@@ -230,8 +230,10 @@ EOF
 
 A selector can match several secrets, and each secret can hold several API keys, so make sure that each key value is unique across all of them.{{< version exclude-if="2.1.x,2.2.x" >}} If the same key value is stored under two different entry names, {{< reuse "kgw-docs/snippets/kgateway.md" >}} cannot tell which client the key identifies. The {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} reports `Accepted=False` with a `duplicate API key value` message that names both entries and their secrets but not the key value, and the routes that the policy applies to return a 500 HTTP response until you remove the duplicate. If the same key value is stored under the same entry name in more than one secret, for example because you copied a secret to another namespace, the extra copies are ignored and no error is reported.{{< /version >}}
 
+{{% version include-if="2.1.x,2.2.x,2.3.x,2.4.x" %}}
 > [!WARNING]
 > Versions that do not check for duplicate key values (2.2 and earlier, and the 2.3 and 2.4 patch versions earlier than 2.3.9 and 2.4.5) send the duplicate to the gateway proxy, which rejects it. The proxy then stops applying configuration updates for the entire listener, while the policy and routes still report `Accepted`. Upgrade to a version that includes the check, or make sure that no two secrets contain the same key value.
+{{% /version %}}
 
 ### Secrets in another namespace
 
