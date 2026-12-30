@@ -4,7 +4,7 @@ Protect a route with the OAuth2 authorization code flow. When a browser request 
 
 1. Complete the [Google Identity setup]({{< link-hextra path="/security/oauth/google-id/setup/" >}}) page. This flow needs the OAuth client ID, the test user if your consent screen is in Testing mode, the `Backend`, and the `BackendConfigPolicy` that it creates.
 
-2. Make sure your gateway has an **HTTPS listener**. Kgateway marks the OAuth2 nonce and code verifier cookies as `Secure`, so browsers do not send them over HTTP. Without those cookies, callback validation fails. To add an HTTPS listener, see [HTTPS listener]({{< link-hextra path="/setup/listeners/https/" >}}). The access token validation flow works over HTTP because it does not use cookies.
+2. Make sure your gateway has an **HTTPS listener**. Kgateway marks the OAuth2 nonce and code verifier cookies as `Secure`, so browsers do not send them over HTTP. Without those cookies, callback validation fails. To add an HTTPS listener, see [HTTPS listener]({{< link-hextra path="/setup/listeners/https/" >}}). The ID token validation flow works over HTTP because it does not use cookies.
 
 ## Configure the authorization code flow
 
@@ -62,7 +62,7 @@ Create the Kubernetes Secret that holds the Google client secret, a `GatewayExte
    | `clientSecretRef.name` | Must match the Secret name from the previous step. Kgateway reads the `client-secret` key inside that Secret. |
 
    > [!NOTE]
-   > Google Identity does not support OIDC RP-initiated logout. When a user goes to /logout, kgateway clears only the session cookies and does not redirect to Google.
+   > Google Identity does not support OIDC RP-initiated logout. When a user goes to `/logout`, kgateway clears only the session cookies and does not redirect to Google.
 
 3. Create a {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} that references the extension by name.
 
@@ -144,7 +144,7 @@ Create the Kubernetes Secret that holds the Google client secret, a `GatewayExte
 {{< reuse "kgw-docs/snippets/cleanup.md" >}}
 
 ```sh
-kubectl delete {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} google-oauth2-policy -n httpbin
+kubectl delete {{< reuse "kgw-docs/snippets/trafficpolicy.md" >}} google-oauth2-policy -n httpbin --ignore-not-found
 kubectl delete GatewayExtension google-oauth2 -n {{< reuse "kgw-docs/snippets/namespace.md" >}}
 kubectl delete secret google-client-secret -n {{< reuse "kgw-docs/snippets/namespace.md" >}}
 ```

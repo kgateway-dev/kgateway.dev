@@ -12,9 +12,6 @@ When you finish, you choose an authentication flow:
 1. A Google Cloud project.
 2. A test user if your OAuth consent screen is in **Testing** mode. You add this user in [Add a test user](#add-test-user).
 
-> [!IMPORTANT]
-> Point the `Backend` resource at `oauth2.googleapis.com`, which is the host for Google's token exchange endpoint. The `accounts.google.com` host serves the browser login page, and Google serves its OIDC discovery document from `https://accounts.google.com/.well-known/openid-configuration`. The kgateway control plane fetches the discovery document directly with its own HTTP client; it does not use the `Backend` for discovery.
-
 ## Configure Google Identity
 
 Create an OAuth client ID, configure the consent screen, and add a test user if needed.
@@ -82,7 +79,9 @@ EOF
 
 The port must be 443 because kgateway communicates with Google Identity over HTTPS.
 
-> [!NOTE]
+> [!IMPORTANT]
+> Point the `Backend` resource at `oauth2.googleapis.com`, which is the host for Google's token exchange endpoint. The `accounts.google.com` host serves the browser login page, and Google serves its OIDC discovery document from `https://accounts.google.com/.well-known/openid-configuration`. The kgateway control plane fetches the discovery document directly with its own HTTP client; it does not use the `Backend` for discovery.
+>
 > This address is separate from the public Google URL that you configure on the GatewayExtension. The Backend provides the network path for the token exchange and the JWKS key fetch. The browser does not need to reach it.
 
 ### Configure TLS for the Google Identity Backend {#configure-tls}

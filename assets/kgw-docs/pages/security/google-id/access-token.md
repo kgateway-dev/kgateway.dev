@@ -7,7 +7,7 @@ Complete the [Google Identity setup]({{< link-hextra path="/security/oauth/googl
 This flow does not need the client secret in a Kubernetes Secret. The gateway does not exchange an authorization code. The flow also works over HTTP because it does not use cookies.
 
 > [!IMPORTANT]
-> Google Identity issues an **opaque access token** and a **JWT ID token**. The JWT policy validates JWTs, so send the **ID token** (`IdToken-<suffix>` cookie) in the `Authorization: Bearer` header, not the access token (`AccessToken-<suffix>` cookie). The ID token's `aud` claim is your OAuth client ID, and its `iss` claim is `https://accounts.google.com`.
+> Google Identity issues an **opaque access token** and a **JWT ID token**. The JWT policy validates JWTs, so send the **ID token** (`IdToken-<suffix>` cookie) in the `Authorization: Bearer` header, not the access token (`AccessToken-<suffix>` cookie). The ID token's `aud` claim is your OAuth client ID, and its `iss` claim is `https://accounts.google.com`. Use the decrypted value from the forwarded request, as shown in the httpbin output, not the encrypted cookie from the browser's developer tools.
 
 ## Configure ID token validation
 
@@ -92,10 +92,10 @@ Create a `GatewayExtension` to configure token validation. Then create a `Traffi
 
    1. Complete the [authorization code flow]({{< link-hextra path="/security/oauth/google-id/authorization-code/" >}}) in a browser.
 
-   2. Copy the value of the `IdToken-<suffix>` cookie that the gateway sets, such as `IdToken-a1b2c3d4`, and save it as an environment variable.
+   2. In the same browser, go to `https://www.example.com/headers`. In the httpbin response, find the `Cookie` header that the gateway forwarded, and copy the value of the `IdToken-<suffix>` cookie from it. Do not copy the cookie from the browser's developer tools: the gateway encrypts the cookies that it stores in the browser and decrypts them only before it forwards the request.
 
       ```sh
-      export TOKEN=<id-token-cookie-value>
+      export TOKEN=<id-token-value>
       ```
 
    3. Confirm that the token's `iss` and `aud` claims match your `GatewayExtension`.
