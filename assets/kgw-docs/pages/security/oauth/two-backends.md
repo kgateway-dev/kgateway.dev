@@ -238,7 +238,7 @@ To validate the access token or ID token from the session cookies, the gateway f
    kubectl port-forward deploy/http -n {{< reuse "kgw-docs/snippets/namespace.md" >}} 19000 &
    ```
 
-4. Check that the gateway proxy received the fetch options. The Envoy configuration of the proxy shows the options in the `remote_jwks` settings of the JWT providers for the access token and the ID token.
+4. Check that the gateway proxy received the fetch options. The Envoy configuration of the proxy shows the options in the `remote_jwks` settings of the JWT provider for each token that you validate. The configuration in step 1 validates only the access token, so the configuration has one `remote_jwks` section.
 
    ```sh
    curl -s localhost:19000/config_dump | jq '[.. | .remote_jwks? // empty] | first'
@@ -272,8 +272,8 @@ To validate the access token or ID token from the session cookies, the gateway f
 
    | Field | Description |
    | ----- | ----------- |
-   | `http_uri.timeout` | The `jwt.timeout` value. |
-   | `cache_duration` | The `jwt.cacheDuration` value in seconds. For example, `30m` is shown as `1800s`. |
+   | `http_uri.timeout` | The `jwt.timeout` value. If you omit `jwt.timeout`, the value is `5s`. |
+   | `cache_duration` | The `jwt.cacheDuration` value in seconds. For example, `30m` is shown as `1800s`. If you omit `jwt.cacheDuration`, this field is not shown. |
    | `async_fetch` | The `jwt.asyncFetch` settings. If you omit `jwt.asyncFetch`, this field is not shown. |
    | `retry_policy` | The `jwt.retryPolicy` settings. If you omit `jwt.retryPolicy`, this field is not shown. |
 {{< /version >}}
