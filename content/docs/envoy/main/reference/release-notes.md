@@ -104,6 +104,10 @@ You can now set `namespace` in the BackendConfigPolicy `tls.secretRef` field to 
 
 BackendConfigPolicy `tls` can now set `autoHostSni` to send each static backend host's hostname as the SNI, `autoSni` to send the request host or a named header as the SNI, and `autoSniSanValidation` to validate the backend certificate against the SNI that was sent. With `wellKnownCACertificates: System` and no `verifySubjectAltNames`, the gateway checks the backend certificate against the sent SNI whenever `sni`, `autoHostSni`, or `autoSni` supplies one. For more information, see [Backend TLS]({{< link-hextra path="/security/backend-tls/" >}}).
 
+#### OAuth2 JWT remote JWKS fetch options {#v26-oauth2-jwt-remote-jwks-fetch-options}
+
+You can now set `cacheDuration`, `timeout`, `asyncFetch`, and `retryPolicy` in the `spec.oauth2.jwt` section of a GatewayExtension to control how the gateway fetches and caches the remote JWKS for OAuth2 token validation. If you do not set the fields, the fetch behavior does not change. For more information, see [Tune the JWKS fetch]({{< link-hextra path="/security/oauth/two-backends/#tune-oauth2-jwt-fetching" >}}).
+
 
 
 ### ⚒️ Installation changes {#v26-installation-changes}
