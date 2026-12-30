@@ -2601,7 +2601,7 @@ _Appears in:_
 
 
 
-OpenAIConfig settings for the [OpenAI](https://platform.openai.com/docs/api-reference/streaming) LLM provider.
+OpenAIConfig settings for the [OpenAI](https://developers.openai.com/api/docs/guides/streaming-responses) LLM provider.
 
 
 
@@ -3754,7 +3754,7 @@ _Appears in:_
 
 
 
-VertexAIConfig settings for the [Vertex AI](https://docs.cloud.google.com/gemini-enterprise-agent-platform) LLM provider.
+VertexAIConfig settings for the [Vertex AI](https://docs.cloud.google.com/gemini/platform) LLM provider.
 To find the values for the project ID, project location, and publisher, you can check the fields of an API request, such as
 `https://{LOCATION}-aiplatform.googleapis.com/{VERSION}/projects/{PROJECT_ID}/locations/{LOCATION}/publishers/{PROVIDER}/<model-path>`.
 
@@ -3767,8 +3767,8 @@ _Appears in:_
 | Field | Description | Default | Validation |
 | --- | --- | --- | --- |
 | `authToken` _[SingleAuthToken](#singleauthtoken)_ | The authorization token that the AI gateway uses to access the Vertex AI API.<br />This token is automatically sent in the `key` header of the request. |  |  |
-| `model` _string_ | The Vertex AI model to use.<br />For more information, see the [Vertex AI model docs](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/google-models). |  | MinLength: 1 <br /> |
-| `apiVersion` _string_ | The version of the Vertex AI API to use.<br />For more information, see the [Vertex AI API reference](https://docs.cloud.google.com/gemini-enterprise-agent-platform/apis). |  | MinLength: 1 <br /> |
+| `model` _string_ | The Vertex AI model to use.<br />For more information, see the [Vertex AI model docs](https://docs.cloud.google.com/gemini/platform/models/google-models). |  | MinLength: 1 <br /> |
+| `apiVersion` _string_ | The version of the Vertex AI API to use.<br />For more information, see the [Vertex AI API reference](https://docs.cloud.google.com/gemini/platform/apis). |  | MinLength: 1 <br /> |
 | `projectId` _string_ | The ID of the Google Cloud Project that you use for the Vertex AI. |  | MinLength: 1 <br /> |
 | `location` _string_ | The location of the Google Cloud Project that you use for the Vertex AI. |  | MinLength: 1 <br /> |
 | `modelPath` _string_ | Optional: The model path to route to. Defaults to the Gemini model path, `generateContent`. |  |  |
