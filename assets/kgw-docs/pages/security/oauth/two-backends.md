@@ -184,65 +184,67 @@ The `jwksBackendRef` field is **optional**. If not specified, the gateway uses t
 {{< version exclude-if="2.1.x,2.2.x,2.3.x,2.4.x,2.5.x" >}}
 ## Tune the JWKS fetch {#tune-oauth2-jwt-fetching}
 
-To validate the access token or ID token from the session cookies, the gateway fetches the signing keys from the `jwksURI` endpoint. To change how the gateway fetches and caches these keys, set the fetch options in the `spec.oauth2.jwt` section of the GatewayExtension. The options apply to the JWKS that validates both the access token and the ID token. If you do not set any of the options, the fetch behavior does not change.
+To validate the access token or ID token from the session cookies, the gateway fetches the signing keys from the `jwksURI` endpoint. To change how the gateway fetches and caches these keys, set the fetch options in the `spec.oauth2.jwt` section of the GatewayExtension. The options apply to the JWKS that validates both the access token and the ID token. If you do not set any of the options, the fetch behavior does not change. The same fetch options are available for JWT providers in a TrafficPolicy. For more examples, see [Remote JWKS]({{< link-hextra path="/security/jwt/simple/basic/#remote-jwks" >}}).
 
-```yaml
-spec:
-  oauth2:
-    jwt:
-      jwksURI: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_abc123/.well-known/jwks.json
-      jwksBackendRef:
-        kind: Backend
-        group: gateway.kgateway.dev
-        name: cognito-jwks
-      cacheDuration: 30m
-      timeout: 10s
-      asyncFetch:
-        fastListener: true
-        failedRefetchDuration: 5s
-      retryPolicy:
-        numRetries: 3
-        backOff:
-          baseInterval: 500ms
-          maxInterval: 5s
-      accessToken:
-        audiences:
-          - your-client-id
-```
+1. In the `gatewayextension-oauth2.yaml` file that you saved in [Step 0](#step-0-save-your-existing-gatewayextension), add the fetch options to the `spec.oauth2.jwt` section.
 
-{{< reuse "kgw-docs/snippets/review-table.md" >}}
+   ```yaml
+   spec:
+     oauth2:
+       jwt:
+         jwksURI: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_abc123/.well-known/jwks.json
+         jwksBackendRef:
+           kind: Backend
+           group: gateway.kgateway.dev
+           name: cognito-jwks
+         cacheDuration: 30m
+         timeout: 10s
+         asyncFetch:
+           fastListener: true
+           failedRefetchDuration: 5s
+         retryPolicy:
+           numRetries: 3
+           backOff:
+             baseInterval: 500ms
+             maxInterval: 5s
+         accessToken:
+           audiences:
+             - your-client-id
+   ```
 
-| Setting | Description |
-| ------- | ----------- |
-| `jwt.cacheDuration` | How long the gateway caches the fetched JWKS. The value must be at least `1s`. If you omit this field, the cache expires after `10m`. |
-| `jwt.timeout` | How long a JWKS fetch can take, including all retries and the waits between retries. The value must be at least `1ms`. If you omit this field, the timeout is `5s`. If you set `retryPolicy`, set the timeout high enough for all `numRetries` attempts. |
-| `jwt.asyncFetch` | Fetches the JWKS in the background on a timer instead of during request handling. If you omit this field, each Envoy worker thread fetches and caches its own copy of the JWKS on demand. Requests wait for that fetch whenever the cached copy in that worker has expired. |
-| `jwt.asyncFetch.fastListener` | If `true`, the listener starts to serve traffic before the first JWKS fetch completes. Requests that arrive before the fetch completes might be rejected. If you omit this field or set the field to `false`, the listener waits for the first fetch. |
-| `jwt.asyncFetch.failedRefetchDuration` | How long to wait before the next fetch after an asynchronous fetch fails. The value must be at least `1ms`. If you omit this field, the wait is `1s`. |
-| `jwt.retryPolicy` | Retries a failed JWKS fetch with an exponential backoff. If you omit this field, a failed fetch is not retried. |
-| `jwt.retryPolicy.numRetries` | The number of retries. The value must be at least `1`. If you omit this field, the gateway retries once. |
-| `jwt.retryPolicy.backOff.baseInterval` | The base interval for the exponential backoff. This field is required when you set `backOff`. The value must be at least `1ms`. If you omit `backOff`, the base interval is `1s`. |
-| `jwt.retryPolicy.backOff.maxInterval` | The maximum interval for the exponential backoff. The value must be greater than or equal to `baseInterval`. If you omit this field, the maximum interval is 10 times the `baseInterval`. Each fetch attempt is also limited to this interval, so keep the value higher than the time that your JWKS server takes to respond. |
+   {{< reuse "kgw-docs/snippets/review-table.md" >}}
 
-The same fetch options are available for JWT providers in a TrafficPolicy. For more examples, see [Remote JWKS]({{< link-hextra path="/security/jwt/simple/basic/#remote-jwks" >}}).
+   | Setting | Description |
+   | ------- | ----------- |
+   | `jwt.cacheDuration` | How long the gateway caches the fetched JWKS. The value must be at least `1s`. If you omit this field, the cache expires after `10m`. |
+   | `jwt.timeout` | How long a JWKS fetch can take, including all retries and the waits between retries. The value must be at least `1ms`. If you omit this field, the timeout is `5s`. If you set `retryPolicy`, set the timeout high enough for all `numRetries` attempts. |
+   | `jwt.asyncFetch` | Fetches the JWKS in the background on a timer instead of during request handling. If you omit this field, each Envoy worker thread fetches and caches its own copy of the JWKS on demand. Requests wait for that fetch whenever the cached copy in that worker has expired. |
+   | `jwt.asyncFetch.fastListener` | If `true`, the listener starts to serve traffic before the first JWKS fetch completes. Requests that arrive before the fetch completes might be rejected. If you omit this field or set the field to `false`, the listener waits for the first fetch. |
+   | `jwt.asyncFetch.failedRefetchDuration` | How long to wait before the next fetch after an asynchronous fetch fails. The value must be at least `1ms`. If you omit this field, the wait is `1s`. |
+   | `jwt.retryPolicy` | Retries a failed JWKS fetch with an exponential backoff. If you omit this field, a failed fetch is not retried. |
+   | `jwt.retryPolicy.numRetries` | The number of retries. The value must be at least `1`. If you omit this field, the gateway retries once. |
+   | `jwt.retryPolicy.backOff.baseInterval` | The base interval for the exponential backoff. This field is required when you set `backOff`. The value must be at least `1ms`. If you omit `backOff`, the base interval is `1s`. |
+   | `jwt.retryPolicy.backOff.maxInterval` | The maximum interval for the exponential backoff. The value must be greater than or equal to `baseInterval`. If you omit this field, the maximum interval is 10 times the `baseInterval`. Each fetch attempt is also limited to this interval, so keep the value higher than the time that your JWKS server takes to respond. |
 
-### Verify the fetch settings {#verify-oauth2-jwt-fetching}
+2. Apply the updated GatewayExtension.
 
-Check that the gateway proxy received the fetch options. The Envoy configuration of the proxy shows the options in the `remote_jwks` settings of the JWT providers for the access token and the ID token.
+   ```sh
+   kubectl apply -f gatewayextension-oauth2.yaml
+   ```
 
-1. Port-forward the admin port of the gateway proxy. If your gateway has a different name than `http`, replace `http` with the name of your gateway.
+3. Port-forward the admin port of the gateway proxy. If your gateway has a different name than `http`, replace `http` with the name of your gateway.
 
    ```sh
    kubectl port-forward deploy/http -n {{< reuse "kgw-docs/snippets/namespace.md" >}} 19000 &
    ```
 
-2. Get the `remote_jwks` settings from the Envoy configuration.
+4. Check that the gateway proxy received the fetch options. The Envoy configuration of the proxy shows the options in the `remote_jwks` settings of the JWT providers for the access token and the ID token.
 
    ```sh
    curl -s localhost:19000/config_dump | jq '[.. | .remote_jwks? // empty] | first'
    ```
 
-   Example output for the configuration in this section:
+   Example output for the configuration in step 1:
 
    ```json
    {
