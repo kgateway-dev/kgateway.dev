@@ -33,7 +33,7 @@ Inja and MiniJinja are syntactically similar but not identical. If you have clas
 
 ## Architecture support {#architecture-support}
 
-Starting in v2.2.0, kgateway supports both `x86_64` (amd64) and `arm64` builds. The two builds use different Envoy images:
+Kgateway supports both `x86_64` (amd64) and `arm64` builds. The two builds use different Envoy images:
 
 * `x86_64` uses a custom envoy-wrapper image that includes both the classic transformation filter and the rustformation dynamic module. You can run either engine.
 * `arm64` uses the upstream Envoy image with the rustformation dynamic module loaded at runtime. The classic transformation filter is not available on `arm64`.

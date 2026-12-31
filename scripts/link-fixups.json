@@ -107,17 +107,17 @@
     },
     {
       "old": "https://cloud.google.com/vertex-ai/docs/reference#versions",
-      "new": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/apis",
+      "new": "https://docs.cloud.google.com/gemini/platform/apis",
       "reason": "Vertex AI reference moved to the Gemini Enterprise agent platform docs, which have no 'versions' anchor. Listed before the /vertex-ai/docs entry below, which would otherwise rewrite this prefix and keep the dead anchor."
     },
     {
       "old": "https://cloud.google.com/vertex-ai/generative-ai/docs/learn/models",
-      "new": "https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/google-models",
+      "new": "https://docs.cloud.google.com/gemini/platform/models/google-models",
       "reason": "Vertex AI generative model list moved to the Gemini Enterprise agent platform docs."
     },
     {
       "old": "https://cloud.google.com/vertex-ai/docs",
-      "new": "https://docs.cloud.google.com/gemini-enterprise-agent-platform",
+      "new": "https://docs.cloud.google.com/gemini/platform",
       "reason": "Vertex AI docs landing page moved to the Gemini Enterprise agent platform docs."
     },
     {
@@ -149,6 +149,11 @@
       "old": "https://www.envoyproxy.io/docs/envoy/v1.34.1/intro/arch_overview/http/upgrades.html",
       "new": "https://www.envoyproxy.io/docs/envoy/v1.34.1/intro/arch_overview/http/upgrades",
       "reason": "Envoy docs dropped the .html suffix; the old URL redirects."
+    },
+    {
+      "old": "https://platform.openai.com/docs/api-reference/streaming",
+      "new": "https://developers.openai.com/api/docs/guides/streaming-responses",
+      "reason": "OpenAI moved its API docs to developers.openai.com; the streaming reference now redirects to the streaming responses guide."
     }
   ]
 }
